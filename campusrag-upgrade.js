@@ -137,7 +137,7 @@ $("receiptBtn").addEventListener("click", ()=>{
   renderReceipt();
   const a = translateAnswer(lastResult.answerText);
   const s = lastResult.ranked.map((c,i)=>`<div class="src"><b>[${i+1}]</b> [${esc(c.doc||"Document")}] ${esc(c.text)}</div>`).join("");
-  $("printCard").innerHTML = `<h1><img src="assets/logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px"> CampusRAG Tutor — Answer Receipt</h1><p><b>Receipt ID:</b> ${lastResult.receiptId} · ${_receiptTime}</p><p><b>Question:</b> ${esc(lastResult.q)}</p><p><b>Answer:</b> ${esc(a)}</p><p><b>Confidence:</b> ${lastResult.confidence}% (${esc(lastResult.confLabel)})</p><h3>Sources (exact lines used)</h3>${s}<p style="color:#666">Verify: open CampusRAG Tutor, load the same document, ask the same question — the receipt ID must match. Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups</p>`;
+  $("printCard").innerHTML = `<h1><img src="assets/logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px"> CampusRAG Tutor — Answer Receipt</h1><p><b>Receipt ID:</b> ${lastResult.receiptId} · ${_receiptTime}</p><p><b>Question:</b> ${esc(lastResult.q)}</p><p><b>Answer:</b> ${esc(a)}</p><p><b>Confidence:</b> ${lastResult.confidence}% (${esc(lastResult.confLabel)})</p><h3>Sources (exact lines used)</h3>${s}<p style="color:#666">Verify: open CampusRAG Tutor, load the same document, ask the same question — the receipt ID must match. Built by Sarabu Manoj Kumar · KaizenQ · Shaivika Groups</p>`;
   window.print();
 });
 
@@ -159,6 +159,7 @@ $("addExamBtn").addEventListener("click", ()=>addExtraDoc("Exam Timetable — No
 $("addHostelBtn").addEventListener("click", ()=>addExtraDoc("Hostel & Mess Rules 2027-28", HOSTEL_SAMPLE));
 $("file2").addEventListener("change", async e=>{
   const f = e.target.files[0]; if(!f) return;
+  if(!/\.(txt|md|pdf)$/i.test(f.name)){ toast("Please choose a .txt, .md or .pdf file"); e.target.value=""; return; }
   try{
     let text = "";
     if(f.name.toLowerCase().endsWith(".pdf")){
@@ -220,8 +221,8 @@ function tourShow(i){
   clearTimeout(_tourTimer);
   if(_tourI < TOUR.length-1) _tourTimer = setTimeout(()=>tourShow(_tourI+1), 6500);
 }
-function endTour(){ clearTimeout(_tourTimer); $("tourBox").classList.remove("show"); document.querySelectorAll(".tour-hl").forEach(el=>el.classList.remove("tour-hl")); }
-$("tourBtn").addEventListener("click", ()=>{ $("tourBox").classList.add("show"); tourShow(0); });
+function endTour(){ window.__tourDemo = false; clearTimeout(_tourTimer); $("tourBox").classList.remove("show"); document.querySelectorAll(".tour-hl").forEach(el=>el.classList.remove("tour-hl")); }
+$("tourBtn").addEventListener("click", ()=>{ window.__tourDemo = true; $("tourBox").classList.add("show"); tourShow(0); });
 $("tourNext").addEventListener("click", ()=>{ if(_tourI === TOUR.length-1){ endTour(); toast("🎉 Tour complete — now try your own document!"); } else tourShow(_tourI+1); });
 $("tourBack").addEventListener("click", ()=>tourShow(_tourI-1));
 $("tourExit").addEventListener("click", endTour);
@@ -249,5 +250,5 @@ showSharedAnswer();
 (function(){
   const params = new URLSearchParams(location.search);
   if(params.get("demo")==="sample" && !$("doc").value.trim()){ $("doc").value=SAMPLE; analyzeDocument(); }
-  if(params.get("tour")==="1"){ setTimeout(()=>{ $("tourBox").classList.add("show"); tourShow(0); }, 600); }
+  if(params.get("tour")==="1"){ setTimeout(()=>{ window.__tourDemo = true; $("tourBox").classList.add("show"); tourShow(0); }, 600); }
 })();

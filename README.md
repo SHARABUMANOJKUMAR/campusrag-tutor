@@ -26,7 +26,7 @@ Paste or upload a college document, ask a question in simple words, and get a cl
 
 > **One-line pitch:** Students paste a college document, ask any question, and get a clear answer with the exact source lines — in seconds, not hours of searching.
 
-**CampusRAG Tutor is a free college document Q&A app and RAG chatbot for students** — an AI tutor for college circulars that turns fee notices, exam timetables, hall-ticket notices, hostel rules and scholarship circulars into instant, source-cited answers with **fee notice deadline reminders**, **exam timetable alerts** and **Telugu answers**. Built by **Sharabu Manoj Kumar** (Founder, Shaivika Groups · KaizenQ), Kadapa, Andhra Pradesh, India.
+**CampusRAG Tutor is a free college document Q&A app and RAG chatbot for students** — an AI tutor for college circulars that turns fee notices, exam timetables, hall-ticket notices, hostel rules and scholarship circulars into instant, source-cited answers with **fee notice deadline reminders**, **exam timetable alerts** and **Telugu answers**. Built by **Sarabu Manoj Kumar** (Founder, Shaivika Groups · KaizenQ), Kadapa, Andhra Pradesh, India.
 
 ## 😖 The Problem
 
@@ -233,11 +233,11 @@ No. Answers come only from your document, with a confidence meter and sources. I
 Yes. Guest mode needs no sign-in; optional Google sign-in saves your library and history.
 
 **Who built CampusRAG Tutor?**
-Sharabu Manoj Kumar, Founder of Shaivika Groups (KaizenQ · Shaivika IT Technologies), Kadapa, Andhra Pradesh, India — for the Hostinger Community India Weekend Challenge and Build with Codex.
+Sarabu Manoj Kumar, Founder of Shaivika Groups (KaizenQ · Shaivika IT Technologies), Kadapa, Andhra Pradesh, India — for the Hostinger Community India Weekend Challenge and Build with Codex.
 
-## 👤 About the Builder — Sharabu Manoj Kumar
+## 👤 About the Builder — Sarabu Manoj Kumar
 
-**Sharabu Manoj Kumar** is the Founder of **Shaivika Groups** — the team behind **KaizenQ** (learning platform) and **Shaivika IT Technologies** (AI automation, web development and software) — building from Kadapa, Andhra Pradesh, India. His tagline for the group: *"Building Technology. Empowering People. Creating Innovation."*
+**Sarabu Manoj Kumar** is the Founder of **Shaivika Groups** — the team behind **KaizenQ** (learning platform) and **Shaivika IT Technologies** (AI automation, web development and software) — building from Kadapa, Andhra Pradesh, India. His tagline for the group: *"Building Technology. Empowering People. Creating Innovation."*
 
 He built CampusRAG Tutor to solve a real student problem: fee deadlines missed because the last date was buried in a long circular, and rumours trusted because checking the real notice took too long. His rule for this project: **proof, not promises** — cited answers, honest no-answers, and deadline reminders that turn information into action.
 
@@ -250,6 +250,21 @@ He built CampusRAG Tutor to solve a real student problem: fee deadlines missed b
 
 `college document Q&A` · `fee notice deadline reminder` · `RAG chatbot for students` · `exam timetable alerts` · `AI tutor for college circulars` · `fee deadline alerts` · `hall ticket alerts` · `Telugu student app` · `Firebase` · `education` · `India`
 
+## 💼 CampusRAG Tutor as a SaaS — a Shaivika Groups product
+
+**CampusRAG Tutor is Product #1 of the Shaivika SaaS suite** — a revenue-streaming SaaS product under Shaivika Groups, built on the **OTS model (One-Time Setup + Subscription)**:
+
+| Plan | Price | Highlights |
+|---|---|---|
+| **Free** | ₹0 | 3 documents + 30 questions/month, cited answers, deadline alerts |
+| **Student Pro** | ₹99/mo · ₹999/yr | Unlimited documents & questions, Telugu + voice, deadline email reminders, full history |
+| **Class Rep** | ₹299/mo · ₹2,999/yr | Multi-document ask (3 docs), shareable answer receipts, priority support |
+| **Institution (OTS)** | ₹9,999 one-time setup + ₹4,999/mo | Multi-user help desk, analytics, custom branding, onboarding + training, SLA support |
+
+**How the SaaS works:** plans and monthly usage (documents/questions) are metered server-side (`/api/usage`, Firestore `usage` mirror); Free limits are enforced with friendly upgrade prompts; Pro features (Telugu, voice, email reminders, multi-doc, sharing) are gated by plan. Payments run through **Cashfree** (UPI-first checkout, server-created orders, signature-verified webhook activation at `/api/cashfree-webhook`) — TEST MODE until live keys are added in Vercel env (`CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV=production`). The founder **Revenue Dashboard** (`#admin`, founder sign-in) shows real users, plan distribution, MRR, OTS setup revenue and customer-satisfaction scores from the database.
+
+**Customer satisfaction first:** 👍/👎 answer feedback with comments, one-tap wrong-answer reports, a 1–5★ helpfulness survey after the 5th answer, 7-day money-back on Pro/Class Rep, cancel-anytime (no auto-debit traps), WhatsApp support (+91 79814 31094), and a 60-second first-run onboarding. Legal: [Terms](terms.html) · [Refunds](refund.html) · [Privacy](privacy.html) · [Support SLA](sla.html). Institution demo: [calendly.com/sarabumanojkumar/30min](https://calendly.com/sarabumanojkumar/30min).
+
 ## 🏆 Built For
 
 **Hostinger Community India Weekend Challenge** — build a brand-new AI Builder project, publish it, and submit. CampusRAG Tutor turns a real student problem (missed deadlines, rumours, 40-page PDFs) into a smart, honest, real-time solver.
@@ -257,11 +272,11 @@ He built CampusRAG Tutor to solve a real student problem: fee deadlines missed b
 ---
 
 <picture>
-  <img src="assets/footer-banner.svg" alt="Built by Sharabu Manoj Kumar, KaizenQ, Shaivika Groups" width="100%">
+  <img src="assets/footer-banner.svg" alt="Built by Sarabu Manoj Kumar, KaizenQ, Shaivika Groups" width="100%">
 </picture>
 
 <p align="center">
-  <b>Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups</b><br>
+  <b>Built by Sarabu Manoj Kumar · KaizenQ · Shaivika Groups</b><br>
   🌐 <a href="https://kaizenq.in">kaizenq.in</a> &nbsp;·&nbsp;
   🌐 <a href="https://shaivikaittechnologies.in">shaivikaittechnologies.in</a> &nbsp;·&nbsp;
   ✉️ <a href="mailto:admin@kaizenqevents.click">admin@kaizenqevents.click</a>

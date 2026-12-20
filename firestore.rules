@@ -51,8 +51,30 @@ service cloud.firestore {
       // Email outbox: clients + /api/email may queue mail; only the
       // email pipeline (provider/Functions) may read or update it.
       allow create: if request.resource.data.to is string
-        && request.resource.data.kind in ['welcome', 'summary', 'reminder'];
+        && request.resource.data.kind in ['welcome', 'summary', 'reminder', 'digest'];
       allow read, update, delete: if false;
+    }
+
+    // Agents + Notification Center collections (demo posture, same as
+    // documents/questions; tighten to owner auth before scale).
+    match /notifications/{nid} {
+      allow read, write: if true;
+    }
+
+    match /agent_activity/{aid} {
+      allow read, write: if true;
+    }
+
+    match /automation_settings/{ownerId} {
+      allow read, write: if true;
+    }
+
+    match /study_plans/{ownerId} {
+      allow read, write: if true;
+    }
+
+    match /agent_insights/{ownerId} {
+      allow read, write: if true;
     }
   }
 }

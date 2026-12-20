@@ -107,13 +107,13 @@ function answerPlainText(){
   if(lastResult.noAnswer) return "Q: " + lastResult.q + "\nA: This document does not mention that.\n— CampusRAG Tutor";
   const a = translateAnswer(lastResult.answerText);
   const s = lastResult.ranked.map((c,i)=>`[${i+1}] ${c.text}`).join("\n");
-  return `Q: ${lastResult.q}\nA: ${a}\nConfidence: ${lastResult.confidence}%\nSources:\n${s}\n— CampusRAG Tutor · Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups`;
+  return `Q: ${lastResult.q}\nA: ${a}\nConfidence: ${lastResult.confidence}%\nSources:\n${s}\n— CampusRAG Tutor · Built by Sarabu Manoj Kumar · KaizenQ · Shaivika Groups`;
 }
 function updatePrintCard(){
   if(!lastResult){ $("printCard").innerHTML=""; return; }
   const a = lastResult.noAnswer ? "This document does not mention that." : (lang==="te" ? translateTe(lastResult.answerText) : lastResult.answerText);
   const s = lastResult.noAnswer ? "" : lastResult.ranked.map((c,i)=>`<div class="src"><b>[${i+1}]</b> ${esc(c.text)}</div>`).join("");
-  $("printCard").innerHTML = `<h1><img src="assets/logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px"> CampusRAG Tutor — Answer Card</h1><p><b>Question:</b> ${esc(lastResult.q)}</p><p><b>Answer:</b> ${esc(a)}</p>${lastResult.noAnswer?"":`<p><b>Confidence:</b> ${lastResult.confidence}%</p><h3>Sources</h3>${s}`}<p style="color:#666">Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups</p>`;
+  $("printCard").innerHTML = `<h1><img src="assets/logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px"> CampusRAG Tutor — Answer Card</h1><p><b>Question:</b> ${esc(lastResult.q)}</p><p><b>Answer:</b> ${esc(a)}</p>${lastResult.noAnswer?"":`<p><b>Confidence:</b> ${lastResult.confidence}%</p><h3>Sources</h3>${s}`}<p style="color:#666">Built by Sarabu Manoj Kumar · KaizenQ · Shaivika Groups</p>`;
 }
 $("copyBtn").addEventListener("click", async ()=>{
   const txt = answerPlainText(); if(!txt){ toast("Ask a question first"); return; }
@@ -138,7 +138,7 @@ $("shareBtn").addEventListener("click", async ()=>{
 $("printBtn").addEventListener("click", ()=>{ if(!lastResult){ toast("Ask a question first"); return; } updatePrintCard(); window.print(); });
 
 /* ---------- Language toggle ---------- */
-function setLang(l){ if((l==="te"||l==="hi") && window.SaaS && !SaaS.guardFeature("telugu","Telugu & Hindi answers")) return; lang=l; [["langEn","en"],["langTe","te"],["langHi","hi"]].forEach(([id,v])=>{ const b=$(id); if(b){ b.classList.toggle("active", l===v); b.setAttribute("aria-pressed", l===v ? "true" : "false"); } }); renderAnswer(); }
+function setLang(l){ if((l==="te"||l==="hi") && !window.__tourDemo && window.SaaS && !SaaS.guardFeature("telugu","Telugu & Hindi answers")) return; lang=l; [["langEn","en"],["langTe","te"],["langHi","hi"]].forEach(([id,v])=>{ const b=$(id); if(b){ b.classList.toggle("active", l===v); b.setAttribute("aria-pressed", l===v ? "true" : "false"); } }); renderAnswer(); }
 $("langEn").addEventListener("click",()=>setLang("en"));
 $("langTe").addEventListener("click",()=>setLang("te"));
 $("langHi").addEventListener("click",()=>setLang("hi"));
@@ -176,6 +176,7 @@ let sliderTimer = null;
 }));
 $("file").addEventListener("change", async e=>{
   const f = e.target.files[0]; if(!f) return;
+  if(!/\.(txt|md|pdf)$/i.test(f.name)){ $("fileMsg").textContent="Please choose a .txt, .md or .pdf file — or paste the document text instead."; return; }
   try{
     if(f.name.toLowerCase().endsWith(".pdf")){
       try{ await loadPdfJs(); }catch(e){}

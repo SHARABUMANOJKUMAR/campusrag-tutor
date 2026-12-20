@@ -226,6 +226,7 @@
     if (!state.ready) return null;
     const ref = await db().collection("documents").add({
       ownerId: state.ownerId,
+      email: Mailer.email() || "",
       title: doc.title, type: doc.type, text: String(doc.text || "").slice(0, 300000),
       chunks: (doc.chunks || []).slice(0, 200),
       chunkCount: doc.chunkCount || 0,

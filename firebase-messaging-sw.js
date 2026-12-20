@@ -45,8 +45,8 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 /* ===== PWA offline cache (CampusRAG installable app) ===== */
-const CACHE_NAME = "campusrag-v5-firebase-live";
-const APP_SHELL = ["./", "index.html", "manifest.json", "assets/logo.svg", "assets/logo.png", "assets/logo-256.png", "assets/favicon-32.png", "assets/apple-touch-icon.png", "firebase-config.js", "firebase-app.js", "campusrag-app.js", "campusrag-app2.js", "campusrag-upgrade.js"];
+const CACHE_NAME = "campusrag-v6-firebase-live";
+const APP_SHELL = ["./", "index.html", "campusrag-style.css", "manifest.json", "assets/logo.svg", "assets/logo.png", "assets/logo-256.png", "assets/favicon-32.png", "assets/apple-touch-icon.png", "firebase-config.js", "firebase-app.js", "campusrag-app.js", "campusrag-app2.js", "campusrag-upgrade.js", "assets/shaivika-groups-logo.png", "assets/shaivika-groups-icon.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
