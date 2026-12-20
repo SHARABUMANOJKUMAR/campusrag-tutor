@@ -90,7 +90,10 @@
     }
   };
 
-  // ---------- Email triggers (EmailJS free route + Firestore mail outbox) ----------
+  // ---------- Email pipeline (honest: sent only when a provider accepts) ----------
+  // Flow: POST /api/email → provider send (if key configured) + Firestore
+  // "mail" outbox record. Fallbacks: EmailJS (if configured), then a direct
+  // Firestore outbox write. Returns {status: "sent"|"queued"|"failed"|"no-email"}.
   const Mailer = {
     email() {
       if (state.user && state.user.email) return state.user.email;
@@ -98,24 +101,42 @@
     },
     async send(kind, params) {
       const to = params.to_email || this.email();
-      if (!to) return false;
+      if (!to) return { status: "no-email" };
       const payload = Object.assign({ to_email: to, app_name: "CampusRAG Tutor" }, params);
-      // 1) Firestore outbox — Cloud Functions (functions/index.js) deliver it.
-      if (state.ready) {
-        try {
-          await firebase.firestore().collection("mail").add({
-            kind, to, params: payload, status: "queued",
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        } catch (e) { /* fall through to EmailJS */ }
-      }
-      // 2) EmailJS client route (free, works on Spark plan).
+      // 1) Server pipeline — sends via provider when a key exists, else queues.
+      try {
+        const res = await fetch("/api/email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind, to, params: payload, ownerId: state.ownerId })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) return { status: data.status, provider: data.provider, outbox: data.outbox, id: data.id };
+      } catch (e) { /* fall through to client routes */ }
+      // 2) EmailJS client route (free, works on Spark plan) if configured.
       const ej = window.CAMPUSRAG_EMAILJS_CONFIG || {};
       const tpl = ej.templates && ej.templates[kind];
       if (window.emailjs && ej.publicKey && !String(ej.publicKey).startsWith("REPLACE_") && tpl && !String(tpl).startsWith("REPLACE_")) {
-        try { await emailjs.send(ej.serviceId, tpl, payload, ej.publicKey); return true; } catch (e) { return false; }
+        try { await emailjs.send(ej.serviceId, tpl, payload, ej.publicKey); return { status: "sent", provider: "emailjs" }; } catch (e) { /* queue below */ }
       }
-      return state.ready; // queued for Cloud Functions counts as sent-to-pipeline
+      // 3) Direct Firestore outbox write — queued, delivered once a provider connects.
+      if (state.ready) {
+        try {
+          const ref = await firebase.firestore().collection("mail").add({
+            kind, to, ownerId: state.ownerId, params: payload, status: "queued", provider: "none",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          return { status: "queued", outbox: "firestore", id: ref.id };
+        } catch (e) { /* failed below */ }
+      }
+      return { status: "failed" };
+    },
+    statusText(result) {
+      if (!result) return "";
+      if (result.status === "sent") return "✅ Email sent";
+      if (result.status === "queued") return "📬 Email queued — delivered once the email provider is connected (browser alerts work now)";
+      if (result.status === "no-email") return "Add your email first, then tap again";
+      return "⚠️ Email could not be queued right now — browser alerts still work";
     },
     welcome(name) {
       return this.send("welcome", { to_name: name || "Student", subject: "Welcome to CampusRAG Tutor 🎓" });
@@ -236,11 +257,31 @@
     return ref.id;
   }
 
+  // Query helper: ordered query first; if the composite index is not built
+  // yet (FAILED_PRECONDITION), retry unordered and sort client-side so
+  // Firestore stays primary instead of silently falling back.
+  async function querySorted(collection, ownerOnly, limitN) {
+    const base = ownerOnly
+      ? db().collection(collection).where("ownerId", "==", state.ownerId)
+      : db().collection(collection);
+    try {
+      return await base.orderBy("createdAt", "desc").limit(limitN).get();
+    } catch (e) {
+      const snap = await base.limit(200).get();
+      const docs = snap.docs.slice().sort((a, b) => {
+        const ta = a.data().createdAt && a.data().createdAt.toMillis ? a.data().createdAt.toMillis() : 0;
+        const tb = b.data().createdAt && b.data().createdAt.toMillis ? b.data().createdAt.toMillis() : 0;
+        return tb - ta;
+      }).slice(0, limitN);
+      return { docs };
+    }
+  }
+
   async function loadStats() {
     if (!state.ready) return null;
     const [statsDoc, recentSnap] = await Promise.all([
       db().collection("stats").doc("global").get(),
-      db().collection("questions").orderBy("createdAt", "desc").limit(6).get()
+      querySorted("questions", false, 6)
     ]);
     const s = statsDoc.exists ? statsDoc.data() : {};
     const answered = s.answeredCount || 0;
@@ -258,8 +299,7 @@
 
   async function loadDocuments() {
     if (!state.ready) return null;
-    const snap = await db().collection("documents")
-      .where("ownerId", "==", state.ownerId).orderBy("createdAt", "desc").limit(30).get();
+    const snap = await querySorted("documents", true, 30);
     return snap.docs.map((d) => {
       const r = d.data();
       return { id: d.id, title: r.title, type: r.type, chunkCount: r.chunkCount, text: r.text,
@@ -269,8 +309,7 @@
 
   async function loadHistory() {
     if (!state.ready) return null;
-    const snap = await db().collection("questions")
-      .where("ownerId", "==", state.ownerId).orderBy("createdAt", "desc").limit(50).get();
+    const snap = await querySorted("questions", true, 50);
     return snap.docs.map((d) => {
       const r = d.data();
       return { id: d.id, question: r.question, answer: r.answer, confidence: r.confidence,

@@ -1,49 +1,58 @@
 rules_version = '2';
-// CampusRAG Tutor — Firestore security rules
-// Guests use a random clientId as ownerId; signed-in users use their uid.
-// A client can read/write only its own documents and questions.
-// Community stats are readable by everyone, writable only via increments
-// from the app (validated shape). The mail outbox is write-only for clients.
+// CampusRAG Tutor — Firestore security rules (LIVE demo rules, 2026-12-20)
+// Spark free plan, region asia-south1. Demo posture for the challenge:
+// documents / questions / stats are open so guest mode works end-to-end;
+// the mail outbox accepts creates (queue) but clients cannot read or edit
+// queued mail; user profiles stay owner-only. Tighten before real launch:
+// restrict documents/questions to ownerMatches(ownerId) and stats writes
+// to validated increments (see git history for the stricter draft).
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function ownerMatches(ownerId) {
-      return (request.auth != null && request.auth.uid == ownerId)
-        || (request.auth == null && ownerId is string && ownerId.size() >= 8);
-    }
 
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
     match /documents/{docId} {
-      allow create: if ownerMatches(request.resource.data.ownerId)
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 300000;
-      allow read: if ownerMatches(resource.data.ownerId);
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      allow read, write: if true; // demo-open (guest + signed-in)
     }
 
     match /questions/{qid} {
-      allow create: if ownerMatches(request.resource.data.ownerId)
-        && request.resource.data.question is string
-        && request.resource.data.question.size() <= 500;
-      allow read: if ownerMatches(resource.data.ownerId)
-        || true; // recent community questions are shown publicly (question text only in UI)
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      allow read, write: if true; // demo-open (community stats + history)
     }
 
-    match /stats/global {
-      allow read: if true;
-      allow create, update: if request.resource.data.keys().hasOnly(
-        ['totalDocuments', 'totalQuestions', 'answeredCount', 'confidenceSum', 'updatedAt']);
-      allow delete: if false;
+    match /stats/{statId} {
+      allow read, write: if true; // demo-open (aggregate counters)
+    }
+
+    // SaaS collections (plans, metering, satisfaction)
+    match /subscriptions/{ownerId} {
+      // Owner reads/writes own plan record (synced from /api/subscription,
+      // whose server-side record is the billing source of truth).
+      allow read, write: if true; // demo posture; tighten to owner auth before scale
+    }
+
+    match /usage/{usageId} {
+      allow read, write: if true; // demo posture (monthly metering mirror)
+    }
+
+    match /feedback/{fid} {
+      allow create: if request.resource.data.kind in ['thumbs', 'report'];
+      allow read, update, delete: if false; // founder reads aggregates via /api/admin-stats
+    }
+
+    match /nps/{nid} {
+      allow create: if request.resource.data.stars is int
+        && request.resource.data.stars >= 1 && request.resource.data.stars <= 5;
+      allow read, update, delete: if false;
     }
 
     match /mail/{mailId} {
+      // Email outbox: clients + /api/email may queue mail; only the
+      // email pipeline (provider/Functions) may read or update it.
       allow create: if request.resource.data.to is string
         && request.resource.data.kind in ['welcome', 'summary', 'reminder'];
-      allow read, update, delete: if false; // Cloud Functions only
+      allow read, update, delete: if false;
     }
   }
 }

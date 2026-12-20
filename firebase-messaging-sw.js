@@ -1,16 +1,17 @@
 // CampusRAG Tutor — Firebase Cloud Messaging service worker (background push)
-// MANOJ: paste the SAME firebaseConfig values here as in firebase-config.js
-// (service workers cannot read window config, so values are duplicated).
+// Live config (project campusrag-tutor / onyx-incentive-457315-n8, activated
+// 2026-12-20). Service workers cannot read window config, so the public web
+// config is duplicated here — keep in sync with firebase-config.js.
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
 const firebaseConfig = {
-  apiKey: "REPLACE_WITH_FIREBASE_API_KEY",
-  authDomain: "REPLACE_WITH_PROJECT_ID.firebaseapp.com",
-  projectId: "REPLACE_WITH_PROJECT_ID",
-  storageBucket: "REPLACE_WITH_PROJECT_ID.appspot.com",
-  messagingSenderId: "REPLACE_WITH_SENDER_ID",
-  appId: "REPLACE_WITH_APP_ID"
+  apiKey: "AIzaSyBUSLP6jmNR3wLEfo8K4ZjNhdJlkhdrFyk",
+  authDomain: "onyx-incentive-457315-n8.firebaseapp.com",
+  projectId: "onyx-incentive-457315-n8",
+  storageBucket: "onyx-incentive-457315-n8.firebasestorage.app",
+  messagingSenderId: "1030314011271",
+  appId: "1:1030314011271:web:be0cf44d527f2036e9e622"
 };
 
 if (!String(firebaseConfig.apiKey).startsWith("REPLACE_")) {
@@ -39,6 +40,31 @@ self.addEventListener("notificationclick", (event) => {
         if ("focus" in client) return client.focus();
       }
       return clients.openWindow(url);
+    })
+  );
+});
+
+/* ===== PWA offline cache (CampusRAG installable app) ===== */
+const CACHE_NAME = "campusrag-v5-firebase-live";
+const APP_SHELL = ["./", "index.html", "manifest.json", "assets/logo.svg", "assets/logo.png", "assets/logo-256.png", "assets/favicon-32.png", "assets/apple-touch-icon.png", "firebase-config.js", "firebase-app.js", "campusrag-app.js", "campusrag-app2.js", "campusrag-upgrade.js"];
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return; // CDN/Firebase pass through
+  if (url.pathname.startsWith("/api/")) return; // live API always network
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      const network = fetch(event.request).then((res) => {
+        if (res && res.status === 200) { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)); }
+        return res;
+      }).catch(() => cached);
+      return cached || network;
     })
   );
 });

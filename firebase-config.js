@@ -1,35 +1,25 @@
 // ============================================================
-// CampusRAG Tutor — Firebase configuration
-// ------------------------------------------------------------
-// MANOJ: paste your Firebase web app config here (2 minutes):
-//   1. Open https://console.firebase.google.com → Add project
-//      → name it "campusrag-tutor" → Create project.
-//   2. Build → Firestore Database → Create database (Production mode).
-//   3. Build → Authentication → Get started → enable "Google".
-//   4. Project settings (gear) → Your apps → Web (</>) → register
-//      "CampusRAG Tutor" → copy the firebaseConfig values below.
-//   5. Project settings → Cloud Messaging → Web Push certificates
-//      → Generate key pair → paste the public key as vapidKey below.
-//   6. Authentication → Settings → Authorized domains → add
-//      campusrag-tutor-shaivika.vercel.app
-// Until these are filled, the app runs in guest mode on the
-// Vercel API + local storage fallback — nothing breaks.
+// CampusRAG Tutor — Firebase configuration (LIVE, activated 2026-12-20)
+// Project: campusrag-tutor (Spark free plan), Firestore region asia-south1.
+// Google sign-in enabled. Web Push (FCM) VAPID key configured.
+// The web apiKey below is a public Firebase web config value (safe to ship
+// in browser code; access is controlled by Firestore Security Rules).
 // ============================================================
 window.CAMPUSRAG_FIREBASE_CONFIG = {
-  apiKey: "REPLACE_WITH_FIREBASE_API_KEY",
-  authDomain: "REPLACE_WITH_PROJECT_ID.firebaseapp.com",
-  projectId: "REPLACE_WITH_PROJECT_ID",
-  storageBucket: "REPLACE_WITH_PROJECT_ID.appspot.com",
-  messagingSenderId: "REPLACE_WITH_SENDER_ID",
-  appId: "REPLACE_WITH_APP_ID",
-  vapidKey: "REPLACE_WITH_WEB_PUSH_VAPID_PUBLIC_KEY"
+  apiKey: "AIzaSyBUSLP6jmNR3wLEfo8K4ZjNhdJlkhdrFyk",
+  authDomain: "onyx-incentive-457315-n8.firebaseapp.com",
+  projectId: "onyx-incentive-457315-n8",
+  storageBucket: "onyx-incentive-457315-n8.firebasestorage.app",
+  messagingSenderId: "1030314011271",
+  appId: "1:1030314011271:web:be0cf44d527f2036e9e622",
+  vapidKey: "BLDySTW5Yy43XQV2as5MvY-wgFByyWNhDMT3GF8BgW042gjUdLomKuAJOBbL5PvMkL8rn2qHCqR1WPzBAOOzifg"
 };
 
-// EmailJS (free email route that works without a server — optional):
-//   1. Create a free account at https://www.emailjs.com
-//   2. Add an Email Service (Gmail) and 3 templates using the HTML in /emails
-//   3. Paste the IDs below. Cloud Functions (functions/) is the
-//      server-side alternative once the Firebase Blaze plan is on.
+// Email delivery: no provider key is configured yet (EmailJS / Resend /
+// Gmail SMTP all need Manoj's own account or app password — see /api/email).
+// Until a provider is connected, emails are QUEUED in the Firestore "mail"
+// outbox (status "queued") and the UI says so honestly. Browser + FCM push
+// notifications work today without any email provider.
 window.CAMPUSRAG_EMAILJS_CONFIG = {
   publicKey: "REPLACE_WITH_EMAILJS_PUBLIC_KEY",
   serviceId: "REPLACE_WITH_EMAILJS_SERVICE_ID",
