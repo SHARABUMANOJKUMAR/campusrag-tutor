@@ -1,61 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CampusRAG Tutor logo">
+  <title>CampusRAG Tutor — open book, graduation cap and spark</title>
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6d28d9"/>
-      <stop offset="55%" stop-color="#4f46e5"/>
-      <stop offset="100%" stop-color="#0ea5a4"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C3AED"/><stop offset=".55" stop-color="#4F46E5"/><stop offset="1" stop-color="#0D9488"/>
     </linearGradient>
-    <linearGradient id="pageL" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#e0e7ff"/>
-    </linearGradient>
-    <linearGradient id="pageR" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#e0e7ff"/>
-      <stop offset="100%" stop-color="#ffffff"/>
-    </linearGradient>
-    <linearGradient id="spark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fde68a"/>
-      <stop offset="100%" stop-color="#f59e0b"/>
-    </linearGradient>
-    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1e1b4b" flood-opacity="0.35"/>
-    </filter>
+    <clipPath id="tileclip"><rect x="0" y="0" width="512" height="512" rx="112"/></clipPath>
   </defs>
-
-  <!-- App tile -->
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
-  <circle cx="420" cy="86" r="130" fill="#ffffff" opacity="0.10"/>
-  <circle cx="70" cy="440" r="110" fill="#f59e0b" opacity="0.14"/>
-
-  <!-- Open book -->
-  <g filter="url(#soft)">
-    <path d="M256 196 C 216 168, 156 160, 104 176 L104 356 C 156 340, 216 348, 256 376 Z" fill="url(#pageL)"/>
-    <path d="M256 196 C 296 168, 356 160, 408 176 L408 356 C 356 340, 296 348, 256 376 Z" fill="url(#pageR)"/>
-    <path d="M256 196 L256 376" stroke="#c7d2fe" stroke-width="7" stroke-linecap="round"/>
-    <!-- text lines on pages -->
-    <g stroke="#a5b4fc" stroke-width="11" stroke-linecap="round">
-      <path d="M132 216 C 168 206, 204 210, 232 224"/>
-      <path d="M132 252 C 168 242, 204 246, 232 260"/>
-      <path d="M132 288 C 168 278, 204 282, 232 296"/>
-      <path d="M280 224 C 308 210, 344 206, 380 216"/>
-      <path d="M280 260 C 308 246, 344 242, 380 252"/>
-      <path d="M280 296 C 308 282, 344 278, 380 288"/>
-    </g>
-    <!-- cited-source highlight line -->
-    <path d="M280 260 C 308 246, 344 242, 380 252" stroke="#0ea5a4" stroke-width="13" stroke-linecap="round" fill="none"/>
-  </g>
-
-  <!-- Graduation cap -->
-  <g filter="url(#soft)">
-    <path d="M256 92 L372 140 L256 188 L140 140 Z" fill="#101a33"/>
-    <path d="M196 164 L196 206 C 196 226, 316 226, 316 206 L316 164 L256 188 Z" fill="#1e2a4a"/>
-    <path d="M372 140 L372 196" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
-    <circle cx="372" cy="208" r="13" fill="url(#spark)"/>
-  </g>
-
-  <!-- Chat bubble with spark -->
-  <g filter="url(#soft)">
-    <path d="M338 316 h92 a26 26 0 0 1 26 26 v34 a26 26 0 0 1 -26 26 h-56 l-30 26 v-26 h-6 a26 26 0 0 1 -26 -26 v-34 a26 26 0 0 1 26 -26 z" fill="#ffffff" transform="translate(-26,-6)"/>
-    <path d="M384 330 l7.5 19.5 L411 357 l-19.5 7.5 L384 384 l-7.5 -19.5 L357 357 l19.5 -7.5 z" fill="url(#spark)"/>
+  <g clip-path="url(#tileclip)">
+    <rect x="0" y="0" width="512" height="512" fill="url(#tile)"/>
+    <ellipse cx="40" cy="490" rx="160" ry="160" fill="#ffffff" opacity=".15"/>
+    <ellipse cx="500" cy="20" rx="160" ry="160" fill="#ffffff" opacity=".12"/>
+    <!-- open book -->
+    <polygon points="96,356 250,332 250,442 96,420" fill="#ffffff"/>
+    <polygon points="416,356 262,332 262,442 416,420" fill="#ffffff"/>
+    <ellipse cx="173" cy="358" rx="77" ry="28" fill="#ffffff"/>
+    <ellipse cx="339" cy="358" rx="77" ry="28" fill="#ffffff"/>
+    <rect x="250" y="340" width="12" height="102" fill="#E2E8F0"/>
+    <rect x="122" y="378" width="106" height="9" rx="4.5" fill="#94A3B8"/>
+    <rect x="122" y="398" width="106" height="9" rx="4.5" fill="#94A3B8"/>
+    <rect x="122" y="418" width="106" height="9" rx="4.5" fill="#94A3B8"/>
+    <rect x="284" y="378" width="106" height="9" rx="4.5" fill="#0D9488"/>
+    <rect x="284" y="398" width="106" height="9" rx="4.5" fill="#94A3B8"/>
+    <rect x="284" y="418" width="106" height="9" rx="4.5" fill="#94A3B8"/>
+    <!-- graduation cap -->
+    <polygon points="108,196 256,144 404,196 256,248" fill="#0F172A"/>
+    <polygon points="178,226 334,226 322,282 190,282" fill="#1E293B"/>
+    <ellipse cx="256" cy="283" rx="66" ry="21" fill="#1E293B"/>
+    <line x1="404" y1="196" x2="404" y2="274" stroke="#F59E0B" stroke-width="10"/>
+    <ellipse cx="404" cy="290" rx="16" ry="16" fill="#F59E0B"/>
+    <!-- spark -->
+    <polygon points="414,270 423.6,290.4 444,300 423.6,309.6 414,330 404.4,309.6 384,300 404.4,290.4" fill="#FDE047"/>
   </g>
 </svg>
