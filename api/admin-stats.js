@@ -3,6 +3,7 @@
 // otherwise the x-admin-email header must be on the founder allowlist.
 // (Set ADMIN_KEY in Vercel env before public launch for hard protection.)
 import { dbReady, dbUnavailable, send, listJSON } from "./_db.js";
+import { safeEq, rateLimit } from "./_security.js";
 import { listSubscriptions, listUpgrades, listUsageOwners, PLANS, monthKey, cashfreeConfigured } from "./_plans.js";
 
 const ADMIN_EMAILS = ["sarabumanojkumar@gmail.com", "sharabumanoj123@gmail.com", "admin@kaizenqevents.click"];
@@ -16,11 +17,14 @@ function monthlyEquivalent(sub) {
 export default async function handler(req, res) {
   if (!dbReady()) return dbUnavailable(res);
   if (req.method !== "GET") { res.setHeader("Allow", "GET"); return send(res, 405, { ok: false, error: "Method not allowed" }); }
+  // SECURITY: an email header is spoofable, so it never authorizes.
+  // Access = admin session cookie/Bearer, or ADMIN_KEY (timing-safe).
+  if (!(await rateLimit(req, res, "admin-stats", 30, 60000))) return;
   const adminKey = process.env.ADMIN_KEY || "";
   const givenKey = String(req.headers["x-admin-key"] || "");
-  const email = String(req.headers["x-admin-email"] || "").toLowerCase();
-  const authorized = adminKey ? givenKey === adminKey : ADMIN_EMAILS.includes(email);
-  if (!authorized) return send(res, 403, { ok: false, error: "Founder access only. Sign in with the founder Google account." });
+  let authorized = adminKey ? safeEq(givenKey, adminKey) : false;
+  if (!authorized) { try { const { requireAdmin } = await import("./_admin.js"); authorized = requireAdmin(req); } catch (e) {} }
+  if (!authorized) return send(res, 403, { ok: false, error: "Founder access only." });
 
   try {
     const [subs, upgrades, usageRecords, feedback] = await Promise.all([listSubscriptions(), listUpgrades(), listUsageOwners(), listJSON("campusrag/feedback/", 1000)]);

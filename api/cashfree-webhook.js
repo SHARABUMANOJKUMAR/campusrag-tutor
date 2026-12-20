@@ -22,14 +22,25 @@ function readRawBody(req) {
 export default async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return send(res, 405, { ok: false, error: "Method not allowed" }); }
   const secret = process.env.CASHFREE_SECRET_KEY || "";
+  if (!secret) return send(res, 401, { ok: false, error: "Webhook not configured" });
   const raw = await readRawBody(req).catch(() => "");
+  if (raw.length > 65536) return send(res, 413, { ok: false, error: "Payload too large" });
   const signature = String(req.headers["x-webhook-signature"] || "");
   const timestamp = String(req.headers["x-webhook-timestamp"] || "");
-  if (secret) {
+  {
     const expected = crypto.createHmac("sha256", secret).update(timestamp + raw).digest("base64");
-    const ok = signature.length === expected.length &&
-      crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+    // Compare BYTE lengths: a multibyte signature can share the expected
+    // char length yet differ in bytes, and timingSafeEqual throws on
+    // unequal byte lengths (that turned a bad signature into a 500).
+    const sigBuf = Buffer.from(signature), expBuf = Buffer.from(expected);
+    const ok = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
     if (!ok) return send(res, 401, { ok: false, error: "Invalid webhook signature" });
+    // Replay guard: reject stale timestamps (Cashfree sends epoch ms or s).
+    const tsNum = Number(timestamp);
+    if (Number.isFinite(tsNum) && tsNum > 0) {
+      const tsMs = tsNum > 1e12 ? tsNum : tsNum * 1000;
+      if (Math.abs(Date.now() - tsMs) > 15 * 60 * 1000) return send(res, 401, { ok: false, error: "Stale webhook" });
+    }
   }
   let payload = {};
   try { payload = JSON.parse(raw || "{}"); } catch { return send(res, 400, { ok: false, error: "Invalid payload" }); }
@@ -46,9 +57,18 @@ export default async function handler(req, res) {
   const isSuccess = type.includes("PAYMENT_SUCCESS") || paymentStatus === "SUCCESS";
   const isFailed = type.includes("PAYMENT_FAILED") || paymentStatus === "FAILED" || paymentStatus === "USER_DROPPED";
 
-  if (isSuccess && order.status !== "paid") {
+  // Amount integrity: the collected amount must equal the server-computed
+  // order amount (catalog price incl. coupon discount). The signature
+  // proves the sender is Cashfree; this proves the payment matches the
+  // order's price before any plan is activated.
+  const paidAmount = Number(payment.payment_amount ?? orderInfo.order_amount);
+  const amountMismatch = isSuccess && Number.isFinite(paidAmount) && Math.abs(paidAmount - Number(order.amount)) > 0.01;
+  if (amountMismatch && order.status !== "paid") {
+    await updateOrder(orderId, { status: "amount-mismatch", cashfreeAmount: paidAmount, webhookType: type });
+  } else if (isSuccess && order.status !== "paid") {
     await updateOrder(orderId, { status: "paid", paidAt: new Date().toISOString(), paymentId: payment.cf_payment_id ? String(payment.cf_payment_id) : orderId, webhookType: type });
     await activateSubscription(order.ownerId, order.plan, order.cycle, "cashfree-webhook", payment.cf_payment_id ? String(payment.cf_payment_id) : orderId, order.amount);
+    try { const { recordRedemption } = await import("./_coupons.js"); await recordRedemption(order); } catch (e) { /* redemption is idempotent; verify-payment also records */ }
   } else if (isFailed && order.status !== "paid") {
     await updateOrder(orderId, { status: "failed", webhookType: type });
   } else {

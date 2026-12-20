@@ -1,5 +1,6 @@
 // GET /api/history?clientId=... — the client's recent Q&A from the database
 import { dbReady, dbUnavailable, send, listJSON, cleanId } from "./_db.js";
+import { rateLimit, serverError } from "./_security.js";
 
 export default async function handler(req, res) {
   if (!dbReady()) return dbUnavailable(res);
@@ -7,6 +8,7 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return send(res, 405, { ok: false, error: "Method not allowed" });
   }
+  if (!(await rateLimit(req, res, "history", 60, 60000))) return;
   try {
     const clientId = cleanId(req.query.clientId);
     const records = await listJSON(`campusrag/qa/${clientId}/`, 100);
@@ -25,6 +27,6 @@ export default async function handler(req, res) {
       }))
     });
   } catch (err) {
-    return send(res, 500, { ok: false, fallback: true, error: "Could not read history." });
+    return serverError(res, "Could not read history.");
   }
 }

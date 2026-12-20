@@ -65,10 +65,15 @@ export async function getSubscription(ownerId) {
 }
 
 export async function activateSubscription(ownerId, planId, cycle, source, paymentId, amountPaid) {
+  if (!PLANS[planId]) throw new Error("Unknown plan: " + planId);
   const now = new Date();
   const periodEnd = new Date(now);
+  // Clamp month-end overflow (Jan 31 + 1 month must end Feb 28, not Mar 3;
+  // Feb 29 + 1 year must end Feb 28, not Mar 1).
+  const day = periodEnd.getDate();
   if (cycle === "annual") periodEnd.setFullYear(periodEnd.getFullYear() + 1);
   else periodEnd.setMonth(periodEnd.getMonth() + 1);
+  if (periodEnd.getDate() !== day) periodEnd.setDate(0);
   const prev = await getJSON(subPath(ownerId));
   const sub = {
     ownerId: cleanId(ownerId), plan: planId, status: "active", cycle,

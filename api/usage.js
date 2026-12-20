@@ -3,6 +3,7 @@
 // Returns { allowed, reason?, usage } — the app blocks the action and shows
 // the upgrade prompt when allowed=false. GET returns current usage.
 import { dbReady, dbUnavailable, send, parseBody, cleanId } from "./_db.js";
+import { rateLimit, jsonBody, serverError } from "./_security.js";
 import { getSubscription, getUsage, recordUsage, PLANS } from "./_plans.js";
 
 function usageView(usage, plan) {
@@ -17,7 +18,10 @@ function usageView(usage, plan) {
 
 export default async function handler(req, res) {
   if (!dbReady()) return dbUnavailable(res);
-  const ownerId = cleanId(req.method === "GET" ? (req.query.ownerId || "") : (parseBody(req).ownerId || ""));
+  if (!(await rateLimit(req, res, "usage", 120, 60000))) return;
+  const parsed = req.method === "GET" ? {} : jsonBody(req, res, 8192);
+  if (!parsed) return;
+  const ownerId = cleanId(req.method === "GET" ? (req.query.ownerId || "") : (parsed.ownerId || ""));
   if (!ownerId || ownerId === "anon") return send(res, 400, { ok: false, error: "Missing account id." });
   try {
     const sub = await getSubscription(ownerId);
@@ -27,9 +31,9 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true, plan: sub.plan, usage: usageView(usage, plan) });
     }
     if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return send(res, 405, { ok: false, error: "Method not allowed" }); }
-    const body = parseBody(req);
+    const body = parsed;
     const kind = body.kind === "document" ? "document" : "question";
-    const docHash = body.docHash ? String(body.docHash) : null;
+    const docHash = body.docHash ? String(body.docHash).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80) : null;
     const before = await getUsage(ownerId);
 
     if (kind === "document") {
@@ -45,6 +49,6 @@ export default async function handler(req, res) {
     const usage = await recordUsage(ownerId, kind, docHash);
     return send(res, 200, { ok: true, allowed: true, plan: sub.plan, usage: usageView(usage, plan) });
   } catch (err) {
-    return send(res, 500, { ok: false, fallback: true, error: "Usage metering unavailable." });
+    return serverError(res, "Usage metering unavailable.");
   }
 }
