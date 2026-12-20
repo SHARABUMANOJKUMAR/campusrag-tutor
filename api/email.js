@@ -17,7 +17,7 @@ import { dbReady, parseBody, send, putJSON, uid, cleanId } from "./_db.js";
 
 const FIREBASE_PROJECT = "onyx-incentive-457315-n8";
 const FIREBASE_API_KEY = "AIzaSyBUSLP6jmNR3wLEfo8K4ZjNhdJlkhdrFyk"; // public web key
-const KINDS = ["welcome", "summary", "reminder"];
+const KINDS = ["welcome", "summary", "reminder", "digest"];
 const APP_URL = "https://campusrag-tutor-shaivika.vercel.app";
 
 function provider() {
@@ -40,7 +40,7 @@ function renderEmail(kind, p) {
 <div style="font-size:13px;opacity:.92">Ask your college documents. Get answers with sources.</div></div>
 <div style="padding:26px 28px;font-size:15px;line-height:1.65">${bodyHtml}
 <p style="margin-top:22px"><a href="${APP_URL}" style="background:#6d28d9;color:#fff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:700;display:inline-block">Open CampusRAG Tutor</a></p></div>
-<div style="padding:16px 28px;background:#f8fafc;font-size:12px;color:#64748b">Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups · <a href="${APP_URL}" style="color:#6d28d9">${APP_URL.replace("https://", "")}</a></div>
+<div style="padding:16px 28px;background:#f8fafc;font-size:12px;color:#64748b">Built by Sarabu Manoj Kumar · KaizenQ · Shaivika Groups · <a href="${APP_URL}" style="color:#6d28d9">${APP_URL.replace("https://", "")}</a></div>
 </div></body></html>`,
     text: bodyHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() + `\n\nOpen CampusRAG Tutor: ${APP_URL}`
   });
@@ -51,6 +51,15 @@ function renderEmail(kind, p) {
   if (kind === "summary") {
     return wrap("Your document summary is ready 📄",
       `<p>Your document <b>${esc(p.doc_title || "Untitled document")}</b> (${esc(p.doc_type || "General Document")}) is saved and indexed into ${esc(p.chunk_count || 0)} chunks.</p><p><b>Deadlines found:</b> ${esc(p.deadlines || "No deadlines found")}</p><p><b>Amounts found:</b> ${esc(p.amounts || "—")}</p><p>Ask it anything — answers come with sources, and deadline alerts are on for this document.</p>`);
+  }
+  if (kind === "digest") {
+    return wrap("📊 Your weekly CampusRAG insight",
+      `<p>Your <b>Analytics Agent</b> weekly insight is ready:</p>
+       <p>❓ Questions this week: <b>${esc(p.questions_last7 ?? 0)}</b><br>
+       🎯 Average answer confidence: <b>${esc(p.avg_confidence ?? "—")}%</b><br>
+       🔑 Top topics: <b>${esc(p.top_topics || "—")}</b><br>
+       ⏰ Deadlines in the next 14 days: <b>${esc(p.upcoming_deadlines ?? 0)}</b></p>
+       <p>Open the app to see your study plan and upcoming alerts.</p>`);
   }
   const days = Number(p.days_left || 1);
   const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
@@ -141,7 +150,7 @@ export default async function handler(req, res) {
     const body = parseBody(req);
     const kind = KINDS.includes(body.kind) ? body.kind : null;
     const to = String(body.to || "").trim().toLowerCase();
-    if (!kind) return send(res, 400, { ok: false, error: "kind must be welcome, summary or reminder." });
+    if (!kind) return send(res, 400, { ok: false, error: "kind must be welcome, summary, reminder or digest." });
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return send(res, 400, { ok: false, error: "A valid recipient email is required." });
     const params = (body.params && typeof body.params === "object") ? body.params : {};
     const ownerId = cleanId(body.ownerId || params.ownerId || "");
