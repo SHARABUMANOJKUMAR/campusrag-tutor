@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" role="img" aria-label="CampusRAG Tutor">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6d28d9"/>
+      <stop offset="55%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#0ea5a4"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6d28d9"/>
+      <stop offset="100%" stop-color="#0ea5a4"/>
+    </linearGradient>
+    <linearGradient id="spark2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(10,10) scale(0.55)">
+    <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg2)"/>
+    <circle cx="420" cy="86" r="130" fill="#ffffff" opacity="0.10"/>
+    <path d="M256 196 C 216 168, 156 160, 104 176 L104 356 C 156 340, 216 348, 256 376 Z" fill="#ffffff"/>
+    <path d="M256 196 C 296 168, 356 160, 408 176 L408 356 C 356 340, 296 348, 256 376 Z" fill="#eef2ff"/>
+    <path d="M256 196 L256 376" stroke="#c7d2fe" stroke-width="7" stroke-linecap="round"/>
+    <g stroke="#a5b4fc" stroke-width="11" stroke-linecap="round" fill="none">
+      <path d="M132 216 C 168 206, 204 210, 232 224"/>
+      <path d="M132 252 C 168 242, 204 246, 232 260"/>
+      <path d="M280 224 C 308 210, 344 206, 380 216"/>
+      <path d="M280 296 C 308 282, 344 278, 380 288"/>
+    </g>
+    <path d="M280 260 C 308 246, 344 242, 380 252" stroke="#0ea5a4" stroke-width="13" stroke-linecap="round" fill="none"/>
+    <path d="M256 92 L372 140 L256 188 L140 140 Z" fill="#101a33"/>
+    <path d="M372 140 L372 196" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="372" cy="208" r="13" fill="url(#spark2)"/>
+    <path d="M338 316 h92 a26 26 0 0 1 26 26 v34 a26 26 0 0 1 -26 26 h-56 l-30 26 v-26 h-6 a26 26 0 0 1 -26 -26 v-34 a26 26 0 0 1 26 -26 z" fill="#ffffff" transform="translate(-26,-6)"/>
+    <path d="M384 330 l7.5 19.5 L411 357 l-19.5 7.5 L384 384 l-7.5 -19.5 L357 357 l19.5 -7.5 z" fill="url(#spark2)"/>
+  </g>
+  <text x="310" y="140" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="72" font-weight="900" fill="url(#word)">CampusRAG Tutor</text>
+  <text x="314" y="196" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#5b6b82">Ask your college documents. Get answers with sources.</text>
+</svg>
