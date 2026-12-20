@@ -1,0 +1,7 @@
+# CampusRAG Tutor — Ask your college documents. Get answers with sources.
+# Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://campusrag-tutor-shaivika.vercel.app/sitemap.xml

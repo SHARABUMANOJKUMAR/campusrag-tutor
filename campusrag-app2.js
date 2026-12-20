@@ -2,15 +2,20 @@
 function renderAnswer(){
   if(!lastResult) return;
   const ans = $("answer"), src = $("sources");
+  ans.classList.remove("pop"); void ans.offsetWidth; ans.classList.add("pop");
   if(lastResult.noAnswer){
-    ans.className = "answer warn";
-    ans.textContent = lang === "te" ? TE_NOANSWER : "This document does not mention that.";
+    ans.className = "answer warn pop";
+    ans.textContent = lang === "te" ? TE_NOANSWER : (lang === "hi" ? HI_NOANSWER : "This document does not mention that.");
     src.innerHTML = "<p class='small'>No chunk in this document answers that question, so CampusRAG Tutor does not guess.</p>";
     $("confWrap").style.display = "none";
   } else {
-    ans.className = "answer";
-    ans.innerHTML = (lang === "te" ? "<b>సమాధానం:</b> " + esc(translateTe(lastResult.answerText)) + "<br><span class='small'>మూల వాక్యాలు కింద ఇంగ్లీషులోనే ఉన్నాయి — సరిచూసుకోవచ్చు.</span>" : esc(lastResult.answerText));
-    src.innerHTML = lastResult.ranked.map((c,idx)=>`<div class="source" id="src-${idx}"><b>[${idx+1}]</b> <span class="doc-badge">${esc(c.doc || "Document")}</span>${esc(c.text)}</div>`).join("");
+    ans.className = "answer pop";
+    ans.innerHTML = lang === "te"
+      ? "<b>సమాధానం:</b> " + esc(translateTe(lastResult.answerText)) + "<br><span class='small'>మూల వాక్యాలు కింద ఇంగ్లీషులోనే ఉన్నాయి — సరిచూసుకోవచ్చు.</span>"
+      : (lang === "hi"
+        ? "<b>उत्तर:</b> " + esc(translateHi(lastResult.answerText)) + "<br><span class='small'>मूल स्रोत वाक्य नीचे अंग्रेज़ी में हैं — आप स्वयं जाँच सकते हैं।</span>"
+        : esc(lastResult.answerText));
+    src.innerHTML = lastResult.ranked.map((c,idx)=>`<div class="source" id="src-${idx}"><b>[${idx+1}]</b> <span class="doc-badge">${esc(c.doc || "Document")}</span>${c.page?`<span class="page-ref">p. ${c.page}</span>`:""} <span class="small">Chunk ${c.i+1}</span><br>${esc(c.text)}</div>`).join("");
     $("confWrap").style.display = "block";
     $("confPct").textContent = lastResult.confidence + "% · " + lastResult.confLabel;
     requestAnimationFrame(()=>{ $("confFill").style.width = lastResult.confidence + "%"; });
@@ -28,12 +33,12 @@ function renderMap(){
   map.innerHTML = chunks.map((text,i)=>{
     const r = rankOf[i];
     const preview = text.slice(0,110) + (text.length>110?"…":"");
-    return `<div class="chunk-tile ${r?"hit":""}" data-i="${i}" title="${r?"Click to jump to source":"Click to expand this chunk"}">
+    return `<div class="chunk-tile ${r?"hit":""}" data-i="${i}" tabindex="0" role="button" aria-label="Chunk ${i+1}${r?", rank "+r.rank+", activate to jump to source":", activate to expand"}" title="${r?"Click to jump to source":"Click to expand this chunk"}">
       ${r?`<span class="rank">Rank #${r.rank}</span><br>`:""}<b>Chunk ${i+1}</b> · ${words(text).length} words<br><span class="doc-badge">${esc(chunkDoc[i]||"Document")}</span><br><span class="tile-body">${esc(preview)}</span>
       ${r?`<div class="score-bar"><div class="score-fill" style="width:${Math.round(r.score/maxScore*100)}%"></div></div><div style="margin-top:5px">Score ${r.score.toFixed(2)} · matched: ${r.matched.map(esc).join(", ")}</div>`:""}
     </div>`;
   }).join("");
-  map.querySelectorAll(".chunk-tile").forEach(tile=>tile.addEventListener("click",()=>{
+  map.querySelectorAll(".chunk-tile").forEach(tile=>{ tile.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tile.click(); } }); tile.addEventListener("click",()=>{
     const i = +tile.dataset.i;
     const idx = ranked.findIndex(c=>c.i === i);
     if(idx >= 0){ const el = $("src-"+idx); if(el) el.scrollIntoView({behavior:"smooth", block:"center"}); }
@@ -44,7 +49,7 @@ function renderMap(){
         ? esc(chunks[i].slice(0,110) + (chunks[i].length>110?"…":""))
         : esc(chunks[i]) + "<br><b>Not retrieved for this question</b> — lower match than the Top-K chunks.";
     }
-  }));
+  }); });
 }
 function renderCompare(){
   const panel = $("comparePanel");
@@ -71,7 +76,7 @@ function ask(){
     stats.docs++; stats.countedHash = stats.pendingHash; stats.lastHash = stats.pendingHash; $("statDocs").textContent = stats.docs;
   }
   const {k, temp} = params();
-  const ranked = chunks.map((text,i)=>({text,i,doc:chunkDoc[i]||"Document",...scoreChunk(qTokens,text)}))
+  const ranked = chunks.map((text,i)=>({text,i,doc:chunkDoc[i]||"Document",page:(typeof chunkPage!=="undefined"?chunkPage[i]:null),...scoreChunk(qTokens,text)}))
     .filter(c=>c.matched.length>0).sort((a,b)=>b.score-a.score).slice(0,k);
   const best = ranked[0];
   const coverage = best ? best.matched.length / Math.max(1,qTokens.length) : 0;
@@ -100,7 +105,7 @@ function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("sho
 function answerPlainText(){
   if(!lastResult) return "";
   if(lastResult.noAnswer) return "Q: " + lastResult.q + "\nA: This document does not mention that.\n— CampusRAG Tutor";
-  const a = lang==="te" ? translateTe(lastResult.answerText) : lastResult.answerText;
+  const a = translateAnswer(lastResult.answerText);
   const s = lastResult.ranked.map((c,i)=>`[${i+1}] ${c.text}`).join("\n");
   return `Q: ${lastResult.q}\nA: ${a}\nConfidence: ${lastResult.confidence}%\nSources:\n${s}\n— CampusRAG Tutor · Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups`;
 }
@@ -115,18 +120,28 @@ $("copyBtn").addEventListener("click", async ()=>{
   try{ await navigator.clipboard.writeText(txt); toast("✅ Answer copied"); }
   catch(e){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("✅ Answer copied"); }
 });
+function shareLink(){
+  if(!lastResult) return "";
+  const payload = {q:lastResult.q, a:lastResult.noAnswer?"":lastResult.answerText, no:!!lastResult.noAnswer, c:lastResult.confidence||0,
+    s:(lastResult.ranked||[]).map(c=>({d:c.doc||"Document", p:c.page||null, t:c.text.slice(0,220)}))};
+  const enc = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return location.origin + location.pathname + "#a=" + enc;
+}
 $("shareBtn").addEventListener("click", async ()=>{
   const txt = answerPlainText(); if(!txt){ toast("Ask a question first"); return; }
-  if(window.SaaS && !SaaS.guardFeature("shareAnswers","Sharing answers")) return;
-  if(navigator.share){ try{ await navigator.share({title:"CampusRAG Tutor answer", text:txt}); }catch(e){} }
-  else { try{ await navigator.clipboard.writeText(txt); toast("✅ Copied — paste anywhere to share"); }catch(e){ toast("Copy the answer with the Copy button"); } }
+  const link = shareLink();
+  const shareText = txt + "\n\nView this answer: " + link;
+  if(navigator.share){ try{ await navigator.share({title:"CampusRAG Tutor answer", text:shareText, url:link}); return; }catch(e){} }
+  try{ await navigator.clipboard.writeText(link); toast("✅ Answer link copied — anyone opening it sees this answer"); }
+  catch(e){ try{ await navigator.clipboard.writeText(shareText); toast("✅ Answer copied"); }catch(e2){ toast("Copy the answer with the Copy button"); } }
 });
 $("printBtn").addEventListener("click", ()=>{ if(!lastResult){ toast("Ask a question first"); return; } updatePrintCard(); window.print(); });
 
 /* ---------- Language toggle ---------- */
-function setLang(l){ if(l==="te" && window.SaaS && !SaaS.guardFeature("telugu","Telugu answers")) return; lang=l; $("langEn").classList.toggle("active", l==="en"); $("langTe").classList.toggle("active", l==="te"); renderAnswer(); }
+function setLang(l){ if((l==="te"||l==="hi") && window.SaaS && !SaaS.guardFeature("telugu","Telugu & Hindi answers")) return; lang=l; [["langEn","en"],["langTe","te"],["langHi","hi"]].forEach(([id,v])=>{ const b=$(id); if(b){ b.classList.toggle("active", l===v); b.setAttribute("aria-pressed", l===v ? "true" : "false"); } }); renderAnswer(); }
 $("langEn").addEventListener("click",()=>setLang("en"));
 $("langTe").addEventListener("click",()=>setLang("te"));
+$("langHi").addEventListener("click",()=>setLang("hi"));
 $("compareToggle").addEventListener("change", renderCompare);
 
 /* ---------- Voice input ---------- */
@@ -163,10 +178,10 @@ $("file").addEventListener("change", async e=>{
   const f = e.target.files[0]; if(!f) return;
   try{
     if(f.name.toLowerCase().endsWith(".pdf")){
+      try{ await loadPdfJs(); }catch(e){}
       if(window.pdfjsLib){
-        pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
         const buf = await f.arrayBuffer(); const pdf = await pdfjsLib.getDocument({data:buf}).promise;
-        let text=""; for(let p=1;p<=pdf.numPages;p++){ const page=await pdf.getPage(p); const tc=await page.getTextContent(); text += tc.items.map(i=>i.str).join(" ")+"\n"; }
+        let text=""; for(let p=1;p<=pdf.numPages;p++){ const page=await pdf.getPage(p); const tc=await page.getTextContent(); text += "\n[Page "+p+"]\n" + tc.items.map(i=>i.str).join(" ")+"\n"; }
         if(text.trim().length < 20){ $("fileMsg").textContent="PDF loaded but no readable text found (it may be a scanned PDF) — please paste the text instead."; return; }
         $("doc").value=text; $("fileMsg").textContent="PDF loaded: "+f.name+" ("+pdf.numPages+" pages)";
       } else { $("fileMsg").textContent="PDF reader could not load — please paste the text instead."; return; }

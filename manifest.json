@@ -1,0 +1,68 @@
+{
+ "background_color": "#1e1b4b",
+ "categories": [
+  "education",
+  "productivity",
+  "utilities"
+ ],
+ "description": "Built in India, for students everywhere: ask any college or university document and get cited answers in English, Telugu and Hindi, with deadline alerts and verifiable receipts.",
+ "display": "standalone",
+ "icons": [
+  {
+   "purpose": "any",
+   "sizes": "256x256",
+   "src": "assets/logo-256.png",
+   "type": "image/png"
+  },
+  {
+   "purpose": "any",
+   "sizes": "512x512",
+   "src": "assets/logo.png",
+   "type": "image/png"
+  },
+  {
+   "purpose": "maskable",
+   "sizes": "512x512",
+   "src": "assets/logo.png",
+   "type": "image/png"
+  },
+  {
+   "sizes": "180x180",
+   "src": "assets/apple-touch-icon.png",
+   "type": "image/png"
+  }
+ ],
+ "lang": "en",
+ "name": "CampusRAG Tutor \u2014 Ask your college documents",
+ "orientation": "portrait-primary",
+ "scope": "./",
+ "short_name": "CampusRAG",
+ "start_url": "./index.html",
+ "theme_color": "#6d28d9",
+ "shortcuts": [
+  {
+   "name": "60-Second Judge Tour",
+   "short_name": "Judge Tour",
+   "description": "Guided demo of CampusRAG Tutor",
+   "url": "./index.html?tour=1",
+   "icons": [
+    {
+     "src": "assets/logo-256.png",
+     "sizes": "256x256"
+    }
+   ]
+  },
+  {
+   "name": "Try sample document",
+   "short_name": "Sample Demo",
+   "description": "Load the sample college notice and ask",
+   "url": "./index.html?demo=sample",
+   "icons": [
+    {
+     "src": "assets/logo-256.png",
+     "sizes": "256x256"
+    }
+   ]
+  }
+ ]
+}

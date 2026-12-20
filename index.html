@@ -40,8 +40,7 @@
 <meta name="twitter:image:alt" content="CampusRAG Tutor — Ask your college documents. Get answers with sources.">
 <meta name="application-name" content="CampusRAG Tutor">
 <meta name="apple-mobile-web-app-title" content="CampusRAG Tutor">
-<script type="application/ld+json">
-{
+<script type="application/ld+json">{
  "@context": "https://schema.org",
  "@graph": [
   {
@@ -97,10 +96,27 @@
     "te-IN"
    ],
    "offers": [
-    {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "INR", "availability": "https://schema.org/InStock", "description": "3 documents and 30 questions per month with cited answers and deadline alerts."},
-    {"@type": "Offer", "name": "Student Pro", "price": "99", "priceCurrency": "INR", "availability": "https://schema.org/InStock", "description": "Unlimited documents and questions, Telugu answers, voice questions, deadline email reminders. ₹99/month or ₹999/year, 7-day money-back."},
-    {"@type": "Offer", "name": "Class Rep", "price": "299", "priceCurrency": "INR", "availability": "https://schema.org/InStock", "description": "Multi-document ask, shareable answer receipts, priority support. ₹299/month or ₹2,999/year."},
-    {"@type": "Offer", "name": "Institution (OTS)", "price": "4999", "priceCurrency": "INR", "availability": "https://schema.org/InStock", "description": "College help-desk plan: one-time setup ₹9,999 plus ₹4,999/month subscription, multi-user access, analytics, custom branding."}
+    {
+     "@type": "Offer",
+     "name": "Free",
+     "price": "0",
+     "priceCurrency": "INR",
+     "availability": "https://schema.org/InStock"
+    },
+    {
+     "@type": "Offer",
+     "name": "Student Pro",
+     "price": "99",
+     "priceCurrency": "INR",
+     "availability": "https://schema.org/InStock"
+    },
+    {
+     "@type": "Offer",
+     "name": "Class Rep",
+     "price": "299",
+     "priceCurrency": "INR",
+     "availability": "https://schema.org/InStock"
+    }
    ],
    "featureList": [
     "College document Q&A with cited sources",
@@ -238,7 +254,15 @@
      "name": "Is CampusRAG Tutor free for students?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes, CampusRAG Tutor is free to use. Guest mode works without any sign-in: add a document, ask questions, get cited answers, deadline alerts and calendar reminders. Optional Google sign-in saves your document library and question history across devices."
+      "text": "Yes — the Free plan gives 3 documents and 30 questions every month with cited answers, deadline alerts and calendar reminders, no sign-in needed. Student Pro (₹99/month) unlocks unlimited documents and questions, Telugu answers, voice questions and deadline email reminders, with a 7-day money-back promise. Class Rep (₹299/month) adds multi-document ask and shareable answer receipts for class groups. Institutions follow the OTS model: one-time setup ₹9,999 plus subscription. Pay securely with UPI via Cashfree; cancel anytime by simply not renewing."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What if an answer is wrong or I need help?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tap “Report wrong answer” under any answer — your report reaches our review queue with the question and sources attached. For anything else, message us on WhatsApp at +91 79814 31094. Customer satisfaction is our first priority: every feedback is read, and our founder dashboard tracks satisfaction scores so we fix what students actually hit."
      }
     },
     {
@@ -287,8 +311,7 @@
    ]
   }
  ]
-}
-</script>
+}</script>
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link rel="icon" type="image/jpeg" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -868,7 +891,37 @@ section.watermarked>.wrap{position:relative;z-index:2}
     <button type="button" id="cycleMonthly" class="active">Monthly</button>
     <button type="button" id="cycleAnnual">Annual (save ~16%)</button>
   </div>
+  <div class="feat-chips" style="justify-content:flex-start;margin:0 0 16px">
+    <span style="background:#eef2ff;border-color:#c7d2fe;color:#3730a3">🔒 Secure payments by Cashfree</span>
+    <span style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46">↩️ 7-day money-back</span>
+    <span style="background:#fffbeb;border-color:#fcd34d;color:#92400e">🇮🇳 UPI-first · Made in India</span>
+    <span style="background:#fdf2f8;border-color:#f9a8d4;color:#9d174d">🎯 Cited answers or honest no-answer</span>
+    <span style="background:#ecfeff;border-color:#67e8f9;color:#155e75">🏢 A Shaivika Groups SaaS product</span>
+  </div>
   <div class="grid3" id="pricingGrid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"></div>
+  <div class="card" style="margin-top:18px">
+    <h3>Compare plans</h3>
+    <div class="cmp-wrap"><table class="cmp2">
+      <tr><th>Feature</th><th>Free</th><th>Student Pro ₹99</th><th>Class Rep ₹299</th><th>Institution ₹4,999</th></tr>
+      <tr><td>Documents / month</td><td>3</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
+      <tr><td>Questions / month</td><td>30</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
+      <tr><td>Cited answers + confidence meter</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Deadline alerts + calendar (.ics)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Telugu answers + voice questions</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Deadline email reminders</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Full history across devices</td><td>Latest 5</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Ask across 3 documents</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Share answers + receipt PDF</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Multi-user help desk + analytics</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+      <tr><td>Custom branding + onboarding (OTS ₹9,999)</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+      <tr><td>Support</td><td>WhatsApp</td><td>WhatsApp</td><td>Priority</td><td>Dedicated + SLA</td></tr>
+    </table></div>
+    <div class="row"><a class="btn btn-primary btn-small" href="https://calendly.com/sarabumanojkumar/30min" target="_blank" rel="noopener">📅 Book a free 30-min Institution demo</a><a class="btn btn-ghost btn-small" href="https://wa.me/917981431094?text=Hi%2C%20I%20want%20a%20CampusRAG%20Tutor%20demo%20for%20my%20college" target="_blank" rel="noopener">💬 WhatsApp us for a demo</a></div>
+  </div>
+  <div class="card" style="margin-top:18px" id="testimonialsCard">
+    <h3>💚 What students say</h3>
+    <div id="testimonials"><p class="small">Loading real student feedback…</p></div>
+  </div>
   <div class="card" style="margin-top:18px">
     <h3>💚 Our satisfaction promises</h3>
     <div class="grid3" style="margin-top:10px">

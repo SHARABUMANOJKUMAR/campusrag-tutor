@@ -26,6 +26,8 @@ Paste or upload a college document, ask a question in simple words, and get a cl
 
 > **One-line pitch:** Students paste a college document, ask any question, and get a clear answer with the exact source lines — in seconds, not hours of searching.
 
+**CampusRAG Tutor is a free college document Q&A app and RAG chatbot for students** — an AI tutor for college circulars that turns fee notices, exam timetables, hall-ticket notices, hostel rules and scholarship circulars into instant, source-cited answers with **fee notice deadline reminders**, **exam timetable alerts** and **Telugu answers**. Built by **Sharabu Manoj Kumar** (Founder, Shaivika Groups · KaizenQ), Kadapa, Andhra Pradesh, India.
+
 ## 😖 The Problem
 
 College information is buried in long PDFs and notices. Students:
@@ -103,7 +105,8 @@ Learn how RAG settings change answers — move a slider, watch the chunk count a
 
 ## 🛠️ Tech Stack
 
-- **HTML5 + CSS3 + JavaScript** — single-page app, no login, runs fully in the browser.
+- **HTML5 + CSS3 + JavaScript** — single-page PWA, guest mode with no login, optional Google sign-in.
+- **Firebase** — Firestore database, Auth, Cloud Messaging push, Cloud Functions email automation. **Vercel** — hosting + serverless API fallback.
 - **RAG approach** — document chunking, relevance-based retrieval, and answers grounded only in retrieved text with source citations.
 - **Web Speech API** — voice questions. **In-browser PDF reader** — `.pdf` uploads are read locally.
 - **Vercel** — live hosting. **Hostinger AI Builder** — built for the Hostinger Community India Weekend Challenge.
@@ -132,6 +135,120 @@ Then open `index.html` in any modern browser — or serve it:
 ```bash
 npx serve .
 ```
+
+
+### 🏆 More winning features
+
+- **▶ 60-Second Judge Tour** — a guided demo that runs the whole story automatically.
+- **📚 Multi-document ask** — one question across up to 3 documents, every source labelled by document.
+- **🧾 Verifiable answer receipts** — unique ID, timestamp, confidence and source lines anyone can re-verify.
+- **📅 Calendar reminders (.ics)** + study planner + fee calculator with late-fee math.
+- **📲 Installable PWA** with offline support and dark mode — phone, tablet and desktop.
+- **🔔 Notifications & email automation** — browser alerts and deadline reminder emails (7 days and 1 day before).
+
+## Architecture — Full-Stack with Firebase
+
+CampusRAG Tutor is a full-stack product. The browser runs the RAG engine (chunking, retrieval, cited answers) for instant responses, while **Firebase** provides the database, accounts, push notifications and email automation — with a Vercel Serverless API + local-storage fallback so guest mode never breaks.
+
+```
+┌──────────────────────── Browser (Student) ────────────────────────┐
+│  RAG engine · Smart Intelligence · Deadline alerts · Telugu/voice │
+│  Notification API  ·  Firebase JS SDK (Auth/Firestore/FCM)        │
+└──────────────┬──────────────────────────────┬─────────────────────┘
+               │                              │
+     ┌─────────▼─────────┐          ┌─────────▼──────────────┐
+     │  Firebase         │          │  Vercel (hosting)      │
+     │  • Firestore DB   │          │  • Static app          │
+     │  • Google Auth    │          │  • /api Serverless API │
+     │  • Cloud Messaging│          │  • Vercel Blob DB      │
+     │  • Cloud Functions│          │    (fallback store)    │
+     └─────────┬─────────┘          └────────────────────────┘
+               │  welcome · summary · 7-day/1-day reminders · digest
+        ┌──────▼───────┐
+        │  Email (SMTP)│
+        └──────────────┘
+```
+
+### Database (Cloud Firestore)
+
+| Collection | Fields |
+|---|---|
+| `users/{uid}` | name, email, digestOptIn, fcmToken, lastSeenAt |
+| `documents/{id}` | ownerId, title, type, text, chunks[], chunkCount, deadlines[], amounts[], createdAt |
+| `questions/{id}` | ownerId, documentId, question, answer, confidence, noAnswer, language, sourcesCount, createdAt |
+| `stats/global` | totalDocuments, totalQuestions, answeredCount, confidenceSum |
+| `mail/{id}` | kind (welcome/summary/reminder), to, params, status — outbox read by Cloud Functions |
+
+Guests get a random `clientId` as `ownerId`; Google sign-in upgrades it to a real `uid` so history syncs across devices. Security rules (`firestore.rules`) restrict every client to its own records.
+
+### Backend API (Vercel Serverless — fallback + public stats)
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/documents` | Save document metadata + text + chunks |
+| `GET /api/documents?clientId=` | Document library |
+| `POST /api/ask` | Log question, answer, confidence |
+| `GET /api/stats` | Community totals, average confidence, recent questions |
+| `GET /api/history?clientId=` | Past Q&A |
+
+### Email automation (Cloud Functions, `functions/`)
+
+- **Welcome email** on sign-up
+- **"Your document summary is ready"** — extracted deadlines & amounts
+- **Deadline reminders** — 7 days and 1 day before (scheduled daily, 8:00 AM IST)
+- **Daily digest** for opted-in users
+- Branded HTML templates in `functions/templates.js` and `emails/`
+- Free Spark-plan route: EmailJS client triggers (config in `firebase-config.js`)
+
+### Notifications
+
+- **Firebase Cloud Messaging** push (service worker `firebase-messaging-sw.js`)
+- **Notification API** fallback: deadline alerts at 7-day/1-day marks, answer-ready alerts, daily digest
+- Permission UX in the Library section; denied permission degrades gracefully to email
+
+### Setup (one-time, ~2 minutes)
+
+1. [Firebase Console](https://console.firebase.google.com) → Add project `campusrag-tutor`
+2. Firestore → Create database (Production mode) → deploy `firestore.rules` + `firestore.indexes.json`
+3. Authentication → enable **Google** → add `campusrag-tutor-shaivika.vercel.app` to Authorized domains
+4. Project settings → Web app → paste config into `firebase-config.js` **and** `firebase-messaging-sw.js`
+5. Cloud Messaging → Web Push certificates → generate key pair → paste `vapidKey`
+6. Email: Blaze plan → `firebase functions:secrets:set SMTP_USER` / `SMTP_PASS` (Gmail App Password) → `firebase deploy --only functions` — or stay free with EmailJS keys in `firebase-config.js`
+
+## ❓ Frequently Asked Questions
+
+**What is CampusRAG Tutor?**
+A free college document Q&A app for students. Paste or upload a fee notice, exam timetable or circular, ask questions in simple words, and get answers with the exact source lines as proof.
+
+**How does the fee notice deadline reminder work?**
+The app extracts every date and amount automatically, shows countdown alert chips, and offers calendar reminders (.ics), browser notifications and deadline reminder emails 7 days and 1 day before.
+
+**Can I ask questions in Telugu?**
+Yes — English and Telugu answers, by typing or voice. Sources always stay in the document's original words.
+
+**Does it invent answers?**
+No. Answers come only from your document, with a confidence meter and sources. If the document does not mention something, the app says so honestly.
+
+**Is it free?**
+Yes. Guest mode needs no sign-in; optional Google sign-in saves your library and history.
+
+**Who built CampusRAG Tutor?**
+Sharabu Manoj Kumar, Founder of Shaivika Groups (KaizenQ · Shaivika IT Technologies), Kadapa, Andhra Pradesh, India — for the Hostinger Community India Weekend Challenge and Build with Codex.
+
+## 👤 About the Builder — Sharabu Manoj Kumar
+
+**Sharabu Manoj Kumar** is the Founder of **Shaivika Groups** — the team behind **KaizenQ** (learning platform) and **Shaivika IT Technologies** (AI automation, web development and software) — building from Kadapa, Andhra Pradesh, India. His tagline for the group: *"Building Technology. Empowering People. Creating Innovation."*
+
+He built CampusRAG Tutor to solve a real student problem: fee deadlines missed because the last date was buried in a long circular, and rumours trusted because checking the real notice took too long. His rule for this project: **proof, not promises** — cited answers, honest no-answers, and deadline reminders that turn information into action.
+
+- 🌐 KaizenQ: [kaizenq.in](https://kaizenq.in)
+- 🌐 Shaivika IT Technologies: [shaivikaittechnologies.in](https://shaivikaittechnologies.in)
+- 💻 GitHub: [github.com/SHARABUMANOJKUMAR](https://github.com/SHARABUMANOJKUMAR)
+- ✉️ Email: [admin@kaizenqevents.click](mailto:admin@kaizenqevents.click)
+
+### 🔎 Project keywords
+
+`college document Q&A` · `fee notice deadline reminder` · `RAG chatbot for students` · `exam timetable alerts` · `AI tutor for college circulars` · `fee deadline alerts` · `hall ticket alerts` · `Telugu student app` · `Firebase` · `education` · `India`
 
 ## 🏆 Built For
 
