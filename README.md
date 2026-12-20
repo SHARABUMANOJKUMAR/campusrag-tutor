@@ -1,11 +1,8 @@
 <p align="center">
-  <img src="assets/logo-lockup.svg" alt="CampusRAG Tutor logo — Ask your college documents. Get answers with sources." width="640" style="max-width:100%">
+  <img src="assets/logo.svg" alt="CampusRAG Tutor logo — open book, graduation cap and spark" width="160">
 </p>
 
-<picture>
-  <source media="(max-width: 640px)" srcset="assets/hero-mobile.svg">
-  <img src="assets/hero-desktop.svg" alt="CampusRAG Tutor — Ask your college documents. Get answers with sources." width="100%">
-</picture>
+<p align="center"><img src="assets/og-image.png" alt="CampusRAG Tutor — Ask your college documents. Get answers with sources." width="100%"></p>
 
 <p align="center">
   <a href="https://campusrag-tutor-shaivika.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Try%20it%20now-0e7c86?style=for-the-badge" alt="Live Demo"></a>
@@ -40,11 +37,6 @@ CampusRAG Tutor fixes all three — live, in the browser.
 
 ## ⚙️ How It Works
 
-<picture>
-  <source media="(max-width: 640px)" srcset="assets/how-it-works-mobile.svg">
-  <img src="assets/how-it-works-desktop.svg" alt="How CampusRAG works: Document to Chunks to Retrieve to Cited Answer" width="100%">
-</picture>
-
 1. **📄 Document** — Paste text or upload a `.txt` / `.pdf` college document.
 2. **🧩 Chunks** — The document is split into small, searchable pieces called chunks.
 3. **🔍 Retrieve** — When you ask a question, the app finds the chunks most relevant to it.
@@ -56,7 +48,7 @@ CampusRAG Tutor fixes all three — live, in the browser.
 The moment a document is added, the app detects its type (fee notice, exam timetable, hostel rules…), counts key dates, finds amounts, and flags deadlines — no manual reading.
 
 ### ⏰ Deadline & Fee Alerts
-Every date in the document becomes an alert with a live countdown — *"Pay before 15 August 2026 — 27 days left"* — so a deadline is never missed again.
+Every date in the document becomes an alert with a live countdown — *"Pay before 15 August 2027 — 27 days left"* — so a deadline is never missed again.
 
 ### 💡 Suggested Questions
 Smart questions are auto-generated from your document. Tap one and get the answer instantly — perfect when you don't know what to ask.
@@ -64,7 +56,7 @@ Smart questions are auto-generated from your document. Tap one and get the answe
 ### 🎯 Confidence Meter + "Why this answer?"
 Each answer carries a confidence score based on retrieval strength, plus the matched keywords — so you know exactly why the app answered that way. **No proof, no claim.**
 
-### 🇮🇳 English / Telugu Answers
+### 🇮🇳 English / Telugu Answers (Telugu on Student Pro+)
 Ask and read answers in English or Telugu (తెలుగు). Sources always stay in the document's original words.
 
 ### 🎙️ Voice Questions
@@ -105,11 +97,11 @@ Learn how RAG settings change answers — move a slider, watch the chunk count a
 
 ## 🛠️ Tech Stack
 
-- **HTML5 + CSS3 + JavaScript** — single-page PWA, guest mode with no login, optional Google sign-in.
+- **HTML5 + CSS3 + JavaScript** — multi-page PWA, guest mode with no login, optional Google sign-in.
 - **Firebase** — Firestore database, Auth, Cloud Messaging push, Cloud Functions email automation. **Vercel** — hosting + serverless API fallback.
 - **RAG approach** — document chunking, relevance-based retrieval, and answers grounded only in retrieved text with source citations.
 - **Web Speech API** — voice questions. **In-browser PDF reader** — `.pdf` uploads are read locally.
-- **Vercel** — live hosting. **Hostinger AI Builder** — built for the Hostinger Community India Weekend Challenge.
+- **Hostinger AI Builder** — built for the Hostinger Community India Weekend Challenge.
 
 ## ✅ Quality & Polish
 
@@ -177,7 +169,7 @@ CampusRAG Tutor is a full-stack product. The browser runs the RAG engine (chunki
 | `documents/{id}` | ownerId, title, type, text, chunks[], chunkCount, deadlines[], amounts[], createdAt |
 | `questions/{id}` | ownerId, documentId, question, answer, confidence, noAnswer, language, sourcesCount, createdAt |
 | `stats/global` | totalDocuments, totalQuestions, answeredCount, confidenceSum |
-| `mail/{id}` | kind (welcome/summary/reminder), to, params, status — outbox read by Cloud Functions |
+| `mail/{id}` | kind (welcome/summary/reminder/digest/payment/demo/followup), to, params, status — outbox read by Cloud Functions |
 
 Guests get a random `clientId` as `ownerId`; Google sign-in upgrades it to a real `uid` so history syncs across devices. Security rules (`firestore.rules`) restrict every client to its own records.
 
@@ -196,7 +188,8 @@ Guests get a random `clientId` as `ownerId`; Google sign-in upgrades it to a rea
 - **Welcome email** on sign-up
 - **"Your document summary is ready"** — extracted deadlines & amounts
 - **Deadline reminders** — 7 days and 1 day before (scheduled daily, 8:00 AM IST)
-- **Daily digest** for opted-in users
+- **Daily digest** for opted-in users (Cloud Functions)
+- **Weekly insight** — Analytics Agent questions/confidence/deadlines summary (Vercel API)
 - Branded HTML templates in `functions/templates.js` and `emails/`
 - Free Spark-plan route: EmailJS client triggers (config in `firebase-config.js`)
 
@@ -230,36 +223,25 @@ Yes — English and Telugu answers, by typing or voice. Sources always stay in t
 No. Answers come only from your document, with a confidence meter and sources. If the document does not mention something, the app says so honestly.
 
 **Is it free?**
-Yes. Guest mode needs no sign-in; optional Google sign-in saves your library and history.
+Yes — the Free plan gives 3 documents and 30 questions every month. Guest mode needs no sign-in; optional Google sign-in saves your library and history. Student Pro (₹99/month) removes the limits.
 
 **Who built CampusRAG Tutor?**
 Sarabu Manoj Kumar, Founder of Shaivika Groups (KaizenQ · Shaivika IT Technologies), Kadapa, Andhra Pradesh, India — for the Hostinger Community India Weekend Challenge and Build with Codex.
 
-## 👤 About the Builder — Sarabu Manoj Kumar
-
-**Sarabu Manoj Kumar** is the Founder of **Shaivika Groups** — the team behind **KaizenQ** (learning platform) and **Shaivika IT Technologies** (AI automation, web development and software) — building from Kadapa, Andhra Pradesh, India. His tagline for the group: *"Building Technology. Empowering People. Creating Innovation."*
-
-He built CampusRAG Tutor to solve a real student problem: fee deadlines missed because the last date was buried in a long circular, and rumours trusted because checking the real notice took too long. His rule for this project: **proof, not promises** — cited answers, honest no-answers, and deadline reminders that turn information into action.
-
-- 🌐 KaizenQ: [kaizenq.in](https://kaizenq.in)
-- 🌐 Shaivika IT Technologies: [shaivikaittechnologies.in](https://shaivikaittechnologies.in)
-- 💻 GitHub: [github.com/SHARABUMANOJKUMAR](https://github.com/SHARABUMANOJKUMAR)
-- ✉️ Email: [admin@kaizenqevents.click](mailto:admin@kaizenqevents.click)
-
-### 🔎 Project keywords
+## 🔎 Project Keywords
 
 `college document Q&A` · `fee notice deadline reminder` · `RAG chatbot for students` · `exam timetable alerts` · `AI tutor for college circulars` · `fee deadline alerts` · `hall ticket alerts` · `Telugu student app` · `Firebase` · `education` · `India`
 
 ## 💼 CampusRAG Tutor as a SaaS — a Shaivika Groups product
 
-**CampusRAG Tutor is Product #1 of the Shaivika SaaS suite** — a revenue-streaming SaaS product under Shaivika Groups, built on the **OTS model (One-Time Setup + Subscription)**:
+**CampusRAG Tutor is Product #1 of the Shaivika SaaS suite** — a revenue-generating SaaS product under Shaivika Groups, built on the **OTS model (One-Time Setup + Subscription)**:
 
 | Plan | Price | Highlights |
 |---|---|---|
 | **Free** | ₹0 | 3 documents + 30 questions/month, cited answers, deadline alerts |
 | **Student Pro** | ₹99/mo · ₹999/yr | Unlimited documents & questions, Telugu + voice, deadline email reminders, full history |
 | **Class Rep** | ₹299/mo · ₹2,999/yr | Multi-document ask (3 docs), shareable answer receipts, priority support |
-| **Institution (OTS)** | ₹9,999 one-time setup + ₹4,999/mo | Multi-user help desk, analytics, custom branding, onboarding + training, SLA support |
+| **Institution (OTS)** | ₹4,999/mo · ₹49,999/yr + ₹9,999 one-time setup | Multi-user help desk, analytics, custom branding, onboarding + training, SLA support |
 
 **How the SaaS works:** plans and monthly usage (documents/questions) are metered server-side (`/api/usage`, Firestore `usage` mirror); Free limits are enforced with friendly upgrade prompts; Pro features (Telugu, voice, email reminders, multi-doc, sharing) are gated by plan. Payments run through **Cashfree** (UPI-first checkout, server-created orders, signature-verified webhook activation at `/api/cashfree-webhook`) — TEST MODE until live keys are added in Vercel env (`CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV=production`). The founder **Revenue Dashboard** (`#admin`, founder sign-in) shows real users, plan distribution, MRR, OTS setup revenue and customer-satisfaction scores from the database.
 
@@ -271,12 +253,8 @@ He built CampusRAG Tutor to solve a real student problem: fee deadlines missed b
 
 ---
 
-<picture>
-  <img src="assets/footer-banner.svg" alt="Built by Sarabu Manoj Kumar, KaizenQ, Shaivika Groups" width="100%">
-</picture>
-
 <p align="center">
-  <b>Built by Sarabu Manoj Kumar · KaizenQ · Shaivika Groups</b><br>
+  <b>Built by Shaivika Groups · KaizenQ</b><br>
   🌐 <a href="https://kaizenq.in">kaizenq.in</a> &nbsp;·&nbsp;
   🌐 <a href="https://shaivikaittechnologies.in">shaivikaittechnologies.in</a> &nbsp;·&nbsp;
   ✉️ <a href="mailto:admin@kaizenqevents.click">admin@kaizenqevents.click</a>

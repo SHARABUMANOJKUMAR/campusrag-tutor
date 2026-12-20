@@ -1,0 +1,16 @@
+# Secrets — never commit
+.env
+.env.*
+*.env
+*adminsdk*.json
+*service-account*.json
+*firebase-adminsdk*.json
+credentials*.json
+*.pem
+*.key
+# Dependencies & local noise
+node_modules/
+tests/node_modules/
+.vercel/
+*.log
+.DS_Store

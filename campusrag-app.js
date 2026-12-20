@@ -22,19 +22,21 @@ Merit scholarships are awarded to students scoring above 85 percent in the previ
 For any clarification, students may contact the college office between 9 AM and 5 PM on working days.
 — Principal, ABC College of Engineering, Kadapa`;
 
-const $ = id => document.getElementById(id);
+var $ = function(id){ return document.getElementById(id); };
+function on(id,ev,fn){ var e=$(id); if(e) e.addEventListener(ev,fn); }
+function setText(id,v){ var e=$(id); if(e) e.textContent=v; }
 const STOP = new Set("what is the a an and or of to in on for with how when where who which are was were do does did can i you your my me it this that from at by be will would should please tell give".split(" "));
 let chunks = [], lang = "en", lastResult = null;
 const stats = {docs:0, qs:0, totalMs:0, lastHash:""};
 const MONTHS = {january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11,jan:0,feb:1,mar:2,apr:3,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
-let extraDocs = []; let chunkDoc = []; let chunkPage = [];
+var extraDocs = []; var chunkDoc = []; var chunkPage = [];
 let _pdfJsPromise = null;
 function loadPdfJs(){
   if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   if(_pdfJsPromise) return _pdfJsPromise;
   _pdfJsPromise = new Promise((resolve,reject)=>{
-    const sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-    sc.onload=()=>{ try{ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }catch(e){} resolve(window.pdfjsLib); };
+    const sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+    sc.onload=()=>{ try{ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"; }catch(e){} resolve(window.pdfjsLib); };
     sc.onerror=reject; document.head.appendChild(sc);
   });
   return _pdfJsPromise;
@@ -43,12 +45,12 @@ const EXAM_SAMPLE = `ABC College of Engineering — Semester Examination Timetab
 The III Semester examinations begin on 10 November 2027. Data Structures examination is on 12 November 2027. Database Management Systems examination is on 15 November 2027. Operating Systems examination is on 18 November 2027. The last date to apply for revaluation is 5 December 2027. Practical examinations will be conducted from 20 November 2027. Students must report to the examination hall 30 minutes before the examination.`;
 const HOSTEL_SAMPLE = `ABC College Hostel and Mess Rules 2027-28
 The hostel mess fee is Rs. 32,000 per year. Mess timings are 7 AM to 9 AM for breakfast and 7 PM to 9 PM for dinner. Hostel room allotment closes on 25 July 2027. Students must pay the mess fee on or before 5 August 2027. A late fee of Rs. 200 per week applies to mess fee payments after the last date. Guests are not allowed inside hostel rooms.`;
-function mainDocName(){ const t = $("doc").value.trim(); if(!t) return "Main document"; const first = t.split(/\n/)[0].trim(); return first.length > 42 ? first.slice(0,42)+"…" : (first || "Main document"); }
-function allDocs(){ const docs = []; const main = $("doc").value.trim(); if(main) docs.push({name: mainDocName(), text: main}); extraDocs.forEach(d=>docs.push(d)); return docs; }
+function mainDocName(){ const el=$("doc"); const t = el?el.value.trim():""; if(!t) return "Main document"; const first = t.split(/\n/)[0].trim(); return first.length > 42 ? first.slice(0,42)+"…" : (first || "Main document"); }
+function allDocs(){ const docs = []; const el=$("doc"); const main = el?el.value.trim():""; if(main) docs.push({name: mainDocName(), text: main}); extraDocs.forEach(d=>docs.push(d)); return docs; }
 function combinedText(){ return allDocs().map(d=>d.text).join("\n\n"); }
 
 function words(text){ return text.trim().split(/\s+/).filter(Boolean); }
-function params(){ return {size:+$("chunkSize").value, overlap:+$("overlap").value, k:+$("topK").value, temp:+$("temp").value}; }
+function params(){ const v=(id,d)=>{const e=$(id); return e?+e.value:d;}; return {size:v("chunkSize",120), overlap:v("overlap",20), k:v("topK",3), temp:v("temp",0.2)}; }
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function hash(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return h; }
 
@@ -56,7 +58,7 @@ function chunkDocument(){
   const docs = allDocs();
   const {size, overlap} = params();
   chunks = []; chunkDoc = []; chunkPage = [];
-  if(!docs.length){ $("chunkStat").textContent = "0 chunks created"; $("statChunks").textContent = "0"; return; }
+  if(!docs.length){ setText("chunkStat","No chunks yet"); setText("statChunks","0"); return; }
   const step = Math.max(10, size - Math.min(overlap, size - 10));
   docs.forEach(d=>{
     const parts = d.text.split(/\[Page (\d+)\]/);
@@ -68,8 +70,8 @@ function chunkDocument(){
       for(let i=0;i<w.length;i+=step){ chunks.push(w.slice(i, i+size).join(" ")); chunkDoc.push(d.name); chunkPage.push(seg.page); if(i+size >= w.length) break; }
     });
   });
-  $("chunkStat").textContent = chunks.length + (chunks.length===1 ? " chunk created" : " chunks created") + (docs.length>1 ? " · " + docs.length + " documents" : "");
-  $("statChunks").textContent = chunks.length;
+  setText("chunkStat", chunks.length + (chunks.length===1 ? " chunk created" : " chunks created") + (docs.length>1 ? " · " + docs.length + " documents" : ""));
+  setText("statChunks", chunks.length);
 }
 
 const SYN = {apply:"application",applies:"application",applying:"application",applications:"application",borrowing:"borrow",borrowed:"borrow",timings:"timing",timing:"time",exams:"examination",exam:"examination",fees:"fee",tickets:"ticket",books:"book",rules:"rule",dates:"date",deadlines:"deadline",charges:"charge",students:"student",hostels:"hostel",scholarships:"scholarship",notices:"notice",circulars:"circular"};
@@ -150,18 +152,22 @@ function pickSentences(qTokens, topChunks, temp){
 /* ---------- Smart Document Intelligence ---------- */
 function extractDates(text){
   const out = []; const seen = new Set();
-  const push = (d,label)=>{ if(isNaN(d)) return; const key=d.toDateString(); if(!seen.has(key)){ seen.add(key); out.push({date:d,label}); } };
+  const push = (d,label)=>{ if(!d || isNaN(d)) return; const key=d.toDateString(); if(!seen.has(key)){ seen.add(key); out.push({date:d,label}); } };
+  // Reject impossible days (31 February, 29 Feb in a non-leap year): the
+  // Date constructor silently rolls them into the next month, which would
+  // put a wrong deadline on the student's alerts.
+  const mk = (y, mo, da)=>{ const d = new Date(y, mo, da); return (d.getFullYear()===y && d.getMonth()===mo && d.getDate()===da) ? d : null; };
   let m;
   const re = /\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\s+(\d{4})\b/gi;
-  while((m = re.exec(text)) !== null){ push(new Date(+m[3], MONTHS[m[2].toLowerCase()], +m[1]), m[0]); }
+  while((m = re.exec(text)) !== null){ push(mk(+m[3], MONTHS[m[2].toLowerCase()], +m[1]), m[0]); }
   const reUS = /\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\s+(\d{1,2}),?\s+(\d{4})\b/gi;
-  while((m = reUS.exec(text)) !== null){ push(new Date(+m[3], MONTHS[m[1].toLowerCase()], +m[2]), m[0]); }
+  while((m = reUS.exec(text)) !== null){ push(mk(+m[3], MONTHS[m[1].toLowerCase()], +m[2]), m[0]); }
   const reIso = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g;
-  while((m = reIso.exec(text)) !== null){ const mm=+m[2], dd=+m[3]; if(mm>=1 && mm<=12 && dd>=1 && dd<=31) push(new Date(+m[1], mm-1, dd), m[0]); }
+  while((m = reIso.exec(text)) !== null){ const mm=+m[2], dd=+m[3]; if(mm>=1 && mm<=12 && dd>=1 && dd<=31) push(mk(+m[1], mm-1, dd), m[0]); }
   const reNum = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/g;
   while((m = reNum.exec(text)) !== null){
     const dd=+m[1], mm=+m[2];
-    if(dd>=1 && dd<=31 && mm>=1 && mm<=12) push(new Date(+m[3], mm-1, dd), m[0]);
+    if(dd>=1 && dd<=31 && mm>=1 && mm<=12) push(mk(+m[3], mm-1, dd), m[0]);
   }
   return out.sort((a,b)=>a.date-b.date);
 }
@@ -213,7 +219,7 @@ function daysLeftText(date){
   const diff = Math.round((d - today)/86400000);
   if(diff === 0) return {txt:"Today!", cls:"soon"};
   if(diff > 0) return {txt:diff + (diff===1?" day left":" days left"), cls: diff<=45 ? "soon" : "ok"};
-  return {txt:Math.abs(diff) + " days ago", cls:"past"};
+  return {txt:Math.abs(diff) + (diff===-1?" day ago":" days ago"), cls:"past"};
 }
 function suggestedQuestions(text){
   const t = text.toLowerCase(); const qs = [];
@@ -241,14 +247,14 @@ function resetResultUI(msg){
   $("printCard").innerHTML = "";
   const rb = $("receiptBox"); if(rb) rb.innerHTML = "";
 }
-function analyzeDocument(){
+function analyzeDocument(){ if(!$("doc")) return;
   const text = combinedText();
   chunkDocument();
   const hNow = hash(text);
   if(text && hNow !== stats.lastHash && lastResult){ resetResultUI("Document changed. Ask a question to get a fresh cited answer."); }
   if(!text){
     $("intelType").textContent="—"; $("intelTypeD").textContent="Add a document to detect its type.";
-    $("intelDates").textContent="0"; $("intelAmounts").textContent="0"; $("intelDeadlines").textContent="0";
+    $("intelDates").textContent="—"; $("intelAmounts").textContent="—"; $("intelDeadlines").textContent="—";
     $("alerts").innerHTML='<span class="small">Alerts appear here when a document has dates.</span>';
     $("suggestions").innerHTML='<span class="small">Add a document to get smart questions.</span>';
     if(window.renderUpgradePanels) renderUpgradePanels("", [], []);
@@ -318,12 +324,16 @@ const TE_MAP = [
   ["tuition fee","ట్యూషన్ ఫీజు"],["per year","సంవత్సరానికి"],["per week","వారానికి"],["per day","రోజుకు"],
   ["percent","శాతం"],["students","విద్యార్థులు"],["student","విద్యార్థి"],["fee","ఫీజు"],["hostel","హాస్టల్"],
   ["examinations","పరీక్షలు"],["examination","పరీక్ష"],["library","లైబ్రరీ"],["scholarship","స్కాలర్‌షిప్"],
-  ["books","పుస్తకాలు"],["last date","చివరి తేదీ"],["on or before","లోపు"],["college","కళాశాల"]
+  ["books","పుస్తకాలు"],["last date","చివరి తేదీ"],["on or before","లోపు"],["college","కళాశాల"],
+  ["january","జనవరి"],["february","ఫిబ్రవరి"],["march","మార్చి"],["april","ఏప్రిల్"],["may","మే"],["june","జూన్"],["july","జూలై"],["august","ఆగస్టు"],["september","సెప్టెంబర్"],["october","అక్టోబర్"],["november","నవంబర్"],["december","డిసెంబర్"],
+  ["the last date to pay is","చెల్లించాల్సిన చివరి తేదీ:"],["last date to pay","చెల్లించాల్సిన చివరి తేదీ"],["is rs.","రూ."],["rs.","రూ."],
 ];
 function translateTe(text){
   let out = text;
   const sorted = [...TE_MAP].sort((a,b)=>b[0].length-a[0].length);
-  sorted.forEach(([en,te])=>{ out = out.replace(new RegExp(en.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"), te); });
+  // Letter lookarounds: phrases must match as whole words, otherwise short
+  // entries corrupt unrelated words ("fee" inside "feedback", "may" in "mayor").
+  sorted.forEach(([en,te])=>{ out = out.replace(new RegExp("(?<![A-Za-z])" + en.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "(?![A-Za-z])","gi"), te); });
   return out;
 }
 const TE_NOANSWER = "ఈ పత్రంలో దీని గురించి ప్రస్తావన లేదు.";
@@ -364,12 +374,15 @@ const HI_MAP = [
   ["tuition fee","ट्यूशन फीस"],["per year","प्रति वर्ष"],["per week","प्रति सप्ताह"],["per day","प्रति दिन"],
   ["percent","प्रतिशत"],["students","छात्र"],["student","छात्र"],["fee","फीस"],["hostel","हॉस्टल"],
   ["examinations","परीक्षाएं"],["examination","परीक्षा"],["library","पुस्तकालय"],["scholarship","छात्रवृत्ति"],
-  ["books","पुस्तकें"],["last date","अंतिम तिथि"],["on or before","तक"],["college","कॉलेज"]
+  ["books","पुस्तकें"],["last date","अंतिम तिथि"],["on or before","तक"],["college","कॉलेज"],
+  ["january","जनवरी"],["february","फ़रवरी"],["march","मार्च"],["april","अप्रैल"],["may","मई"],["june","जून"],["july","जुलाई"],["august","अगस्त"],["september","सितंबर"],["october","अक्टूबर"],["november","नवंबर"],["december","दिसंबर"],
+  ["the last date to pay is","भुगतान की अंतिम तिथि:"],["last date to pay","भुगतान की अंतिम तिथि"],["is rs.","रु."],["rs.","रु."],
 ];
 function translateHi(text){
   let out = text;
   const sorted = [...HI_MAP].sort((a,b)=>b[0].length-a[0].length);
-  sorted.forEach(([en,hi])=>{ out = out.replace(new RegExp(en.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"), hi); });
+  // Letter lookarounds: whole-word matches only (see translateTe).
+  sorted.forEach(([en,hi])=>{ out = out.replace(new RegExp("(?<![A-Za-z])" + en.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "(?![A-Za-z])","gi"), hi); });
   return out;
 }
 const HI_NOANSWER = "इस दस्तावेज़ में इसके बारे में कुछ नहीं लिखा है।";

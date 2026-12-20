@@ -114,13 +114,23 @@
         if (res.ok && data.ok) return { status: data.status, provider: data.provider, outbox: data.outbox, id: data.id };
       } catch (e) { /* fall through to client routes */ }
       // 2) EmailJS client route (free, works on Spark plan) if configured.
+      // Perf: the EmailJS SDK loads lazily here, only when real keys exist
+      // (it is not a static script tag any more).
       const ej = window.CAMPUSRAG_EMAILJS_CONFIG || {};
       const tpl = ej.templates && ej.templates[kind];
+      if (!window.emailjs && ej.publicKey && !String(ej.publicKey).startsWith("REPLACE_")) {
+        await new Promise((resolve) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js";
+          s.onload = resolve; s.onerror = resolve;
+          document.head.appendChild(s);
+        });
+      }
       if (window.emailjs && ej.publicKey && !String(ej.publicKey).startsWith("REPLACE_") && tpl && !String(tpl).startsWith("REPLACE_")) {
         try { await emailjs.send(ej.serviceId, tpl, payload, ej.publicKey); return { status: "sent", provider: "emailjs" }; } catch (e) { /* queue below */ }
       }
       // 3) Direct Firestore outbox write — queued, delivered once a provider connects.
-      if (state.ready) {
+      if (state.firestoreReady) {
         try {
           const ref = await firebase.firestore().collection("mail").add({
             kind, to, ownerId: state.ownerId, params: payload, status: "queued", provider: "none",
@@ -153,16 +163,85 @@
   };
 
   // ---------- Firebase init ----------
+  // Auth-first readiness (2026-12-20 fix): sign-in must work even when
+  // Firestore is slow/quota-exhausted or a CDN script fails. The SDK is
+  // loaded from jsDelivr with a gstatic fallback, so sign-in no longer depends on a
+  // single CDN; the loader falls back across jsDelivr and gstatic. `state.ready` means AUTH is ready; Firestore has its
+  // own flag and every Firestore call is guarded by it.
+  function authLog() { try { console.info.apply(console, ["[CampusRAG Auth]"].concat([].slice.call(arguments))); } catch (e) {} }
+  function authErrLog(e) { try { console.error("[CampusRAG Auth]", (e && e.code) || "", (e && e.message) || e); } catch (x) {} }
+  let readyResolve = null;
+  const readyPromise = new Promise((r) => { readyResolve = r; });
+  let initStarted = false;
+  let sdkLoadPromise = null;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src; s.async = false;
+      s.onload = resolve; s.onerror = () => reject(new Error("script load failed: " + src));
+      document.head.appendChild(s);
+    });
+  }
+  const SDK_SETS = [
+    ["https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js", "https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js", "https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"],
+    ["https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js", "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js", "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"]
+  ];
+  const authSdkReady = () => typeof firebase !== "undefined" && firebase.initializeApp && firebase.auth;
+  async function loadSdk() {
+    if (authSdkReady()) return true;
+    if (!sdkLoadPromise) {
+      sdkLoadPromise = (async () => {
+        // Brief grace period: the deferred self-hosted tags usually land first.
+        for (let i = 0; i < 12 && !authSdkReady(); i++) await new Promise((r) => setTimeout(r, 250));
+        for (const set of SDK_SETS) {
+          if (authSdkReady()) break;
+          try {
+            authLog("loading SDK from", set[0]);
+            for (const src of set) { if (!authSdkReady() || src.indexOf("firestore") !== -1) await loadScript(src).catch(() => {}); }
+          } catch (e) { authErrLog(e); }
+        }
+        return authSdkReady();
+      })();
+    }
+    return sdkLoadPromise;
+  }
+  async function ensureReady(timeoutMs) {
+    if (state.ready) return true;
+    if (!configured) return false;
+    if (!initStarted) init();
+    const timeout = timeoutMs || 15000;
+    await Promise.race([readyPromise, new Promise((r) => setTimeout(r, timeout))]);
+    if (!state.ready) { initStarted = false; sdkLoadPromise = null; await init(); }
+    return state.ready;
+  }
   async function init() {
-    if (!configured || typeof firebase === "undefined") { updateAuthUI(); return; }
+    if (initStarted && state.ready) return;
+    initStarted = true;
+    if (!configured) { updateAuthUI(); readyResolve(false); return; }
+    const ok = await loadSdk();
+    if (!ok) {
+      state.lastAuthError = "Sign-in could not load. Please check your connection and tap Try again.";
+      authErrLog(new Error("Firebase SDK failed to load from all sources"));
+      updateAuthUI(); readyResolve(false); return;
+    }
     try {
-      firebase.initializeApp(cfg);
+      if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(cfg);
       state.ready = true;
+      state.firestoreReady = typeof firebase.firestore === "function";
+      readyResolve(true);
+      authLog("ready (authDomain:", cfg.authDomain + ", firestore:", state.firestoreReady + ")");
+      firebase.auth().getRedirectResult().then((result) => {
+        if (result && result.user) { state.user = result.user; authLog("redirect sign-in completed"); }
+      }).catch((e) => {
+        authErrLog(e);
+        state.lastAuthError = friendlyAuthError(e);
+      });
       firebase.auth().onAuthStateChanged(async (user) => {
         state.user = user;
         state.ownerId = user ? user.uid : guestId();
         updateAuthUI();
         if (user) {
+          authLog("signed in:", user.email || user.uid);
           await upsertUserProfile(user);
           if (!ls("campusrag_welcomed_" + user.uid, false)) {
             Mailer.welcome(user.displayName || "Student");
@@ -171,12 +250,17 @@
         }
         document.dispatchEvent(new CustomEvent("campusrag-auth", { detail: { user } }));
       });
-      initMessaging();
-    } catch (e) { state.ready = false; updateAuthUI(); }
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") initMessaging();
+    } catch (e) {
+      authErrLog(e);
+      state.ready = false;
+      state.lastAuthError = friendlyAuthError(e);
+      updateAuthUI(); readyResolve(false);
+    }
   }
 
   async function upsertUserProfile(user) {
-    if (!state.ready) return;
+    if (!state.firestoreReady) return;
     try {
       await firebase.firestore().collection("users").doc(user.uid).set({
         name: user.displayName || "", email: user.email || "",
@@ -188,8 +272,27 @@
   }
 
   // ---------- FCM push ----------
+  // Perf: firebase-messaging-compat (~38 KB) is no longer a static script
+  // tag. It loads lazily, only for users who already granted notification
+  // permission (auto-init below) or when push is explicitly enabled.
+  let messagingSdkPromise = null;
+  function loadMessagingSdk() {
+    if (typeof firebase !== "undefined" && firebase.messaging) return Promise.resolve();
+    if (!messagingSdkPromise) {
+      messagingSdkPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-messaging-compat.js";
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    return messagingSdkPromise;
+  }
   async function initMessaging() {
-    if (!("serviceWorker" in navigator) || typeof firebase.messaging === "undefined") return;
+    if (!("serviceWorker" in navigator)) return;
+    try { await loadMessagingSdk(); } catch (e) { return; }
+    if (typeof firebase.messaging === "undefined") return;
+    if (state.messaging) return;
     try {
       const reg = await navigator.serviceWorker.register("firebase-messaging-sw.js");
       state.messaging = firebase.messaging();
@@ -204,6 +307,7 @@
   async function enablePush() {
     const perm = await Notify.request();
     if (perm !== "granted") return { ok: false, permission: perm };
+    await initMessaging();
     if (state.messaging && cfg.vapidKey && !String(cfg.vapidKey).startsWith("REPLACE_")) {
       try {
         const token = await state.messaging.getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: state.swRegistration });
@@ -223,7 +327,7 @@
   const now = () => firebase.firestore.FieldValue.serverTimestamp();
 
   async function saveDocument(doc) {
-    if (!state.ready) return null;
+    if (!state.firestoreReady) return null;
     const ref = await db().collection("documents").add({
       ownerId: state.ownerId,
       email: Mailer.email() || "",
@@ -240,7 +344,7 @@
   }
 
   async function logQuestion(q) {
-    if (!state.ready) return null;
+    if (!state.firestoreReady) return null;
     const ref = await db().collection("questions").add({
       ownerId: state.ownerId,
       documentId: q.documentId || null,
@@ -279,7 +383,7 @@
   }
 
   async function loadStats() {
-    if (!state.ready) return null;
+    if (!state.firestoreReady) return null;
     const [statsDoc, recentSnap] = await Promise.all([
       db().collection("stats").doc("global").get(),
       querySorted("questions", false, 6)
@@ -299,7 +403,7 @@
   }
 
   async function loadDocuments() {
-    if (!state.ready) return null;
+    if (!state.firestoreReady) return null;
     const snap = await querySorted("documents", true, 30);
     return snap.docs.map((d) => {
       const r = d.data();
@@ -309,7 +413,7 @@
   }
 
   async function loadHistory() {
-    if (!state.ready) return null;
+    if (!state.firestoreReady) return null;
     const snap = await querySorted("questions", true, 50);
     return snap.docs.map((d) => {
       const r = d.data();
@@ -328,12 +432,79 @@
         ? "Guest mode (Firebase not configured yet)"
         : (state.user ? "Signed in as " + (state.user.displayName || state.user.email) : "Guest mode — sign in to sync history across devices");
     }
-    if (btn) btn.textContent = state.user ? "Sign out" : "Sign in with Google";
+    if (btn) btn.textContent = state.user ? ("👤 " + ((state.user.displayName || state.user.email || "Account").split(" ")[0]) + " ▾") : "Access Portal";
   }
 
+  async function signInGoogle() {
+    if (!configured) return { ok: false, error: "Sign-in is not configured yet." };
+    // Fast path: auth already ready → open the popup inside the click's
+    // user-activation window so Chrome never treats it as unsolicited.
+    if (!state.ready) {
+      authLog("sign-in requested before ready; waiting for SDK…");
+      if (!(await ensureReady())) return { ok: false, error: state.lastAuthError || "Sign-in could not load. Please check your connection and tap Try again.", code: "sdk-load-failed" };
+    }
+    const provider = new firebase.auth.GoogleAuthProvider();
+    if (provider.setCustomParameters) provider.setCustomParameters({ prompt: "select_account" });
+    try {
+      authLog("opening Google popup…");
+      await firebase.auth().signInWithPopup(provider);
+      authLog("popup sign-in succeeded");
+      return { ok: true };
+    } catch (e) {
+      const code = (e && e.code) || "";
+      authErrLog(e);
+      if (code.indexOf("popup-closed") !== -1 || code.indexOf("cancelled-popup") !== -1) {
+        return { ok: false, error: "The Google window was closed before finishing. Tap Continue with Google to try again.", code };
+      }
+      if (code.indexOf("unauthorized-domain") !== -1) {
+        return { ok: false, error: "This domain is not authorized for sign-in yet (" + location.hostname + "). Please tell support — error auth/unauthorized-domain.", code };
+      }
+      // Popup blocked or result could not be delivered: redirect flow
+      // (completed by getRedirectResult on return).
+      try {
+        authLog("popup failed (" + code + "); falling back to redirect…");
+        await firebase.auth().signInWithRedirect(provider);
+        return { ok: true };
+      } catch (e2) {
+        authErrLog(e2);
+        return { ok: false, error: friendlyAuthError(e2), code: (e2 && e2.code) || code };
+      }
+    }
+  }
+  async function signInEmail(email, password) {
+    if (!configured) return { ok: false, error: "Sign-in is not configured yet." };
+    if (!(await ensureReady())) return { ok: false, error: state.lastAuthError || "Sign-in could not load. Please check your connection and tap Try again.", code: "sdk-load-failed" };
+    try { await firebase.auth().signInWithEmailAndPassword(email, password); return { ok: true }; }
+    catch (e) { authErrLog(e); return { ok: false, error: friendlyAuthError(e), code: (e && e.code) || "" }; }
+  }
+  async function signUpEmail(name, email, password) {
+    if (!configured) return { ok: false, error: "Sign-up is not configured yet." };
+    if (!(await ensureReady())) return { ok: false, error: state.lastAuthError || "Sign-up could not load. Please check your connection and tap Try again.", code: "sdk-load-failed" };
+    try {
+      const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
+      if (name) { try { await cred.user.updateProfile({ displayName: name }); } catch (e) {} }
+      return { ok: true };
+    } catch (e) { authErrLog(e); return { ok: false, error: friendlyAuthError(e), code: (e && e.code) || "" }; }
+  }
+  function friendlyAuthError(e) {
+    const c = (e && e.code) || "";
+    if (c.indexOf("wrong-password") !== -1 || c.indexOf("invalid-credential") !== -1) return "Wrong email or password. Please check and try again.";
+    if (c.indexOf("user-not-found") !== -1) return "No account with this email. Use Sign Up to create one.";
+    if (c.indexOf("email-already-in-use") !== -1) return "This email already has an account. Use Sign In.";
+    if (c.indexOf("weak-password") !== -1) return "Password is too weak — use at least 6 characters.";
+    if (c.indexOf("invalid-email") !== -1) return "Please enter a valid email address.";
+    if (c.indexOf("too-many-requests") !== -1) return "Too many tries. Please wait a few minutes.";
+    if (c.indexOf("network-request-failed") !== -1) return "Network problem while signing in. Check your connection and tap Try again.";
+    if (c.indexOf("unauthorized-domain") !== -1) return "This domain is not authorized for sign-in yet. Please tell support — error auth/unauthorized-domain.";
+    if (c.indexOf("operation-not-allowed") !== -1) return "This sign-in method is not enabled yet. Please tell support — error auth/operation-not-allowed.";
+    if (c.indexOf("popup-blocked") !== -1) return "Your browser blocked the Google window. Allow popups for this site, or tap again to use the redirect sign-in.";
+    const base = (e && e.message) || "Something went wrong. Please try again.";
+    return c ? base + " (" + c + ")" : base;
+  }
+  async function signOutUser() { if (state.ready) { try { await firebase.auth().signOut(); } catch (e) {} } }
   async function toggleAuth() {
     if (!configured) { alert("Firebase is not configured yet. Paste your Firebase config in firebase-config.js — guest mode keeps working meanwhile."); return; }
-    if (!state.ready) return;
+    if (!(await ensureReady())) return;
     if (state.user) { await firebase.auth().signOut(); return; }
     const provider = new firebase.auth.GoogleAuthProvider();
     try { await firebase.auth().signInWithPopup(provider); }
@@ -342,7 +513,7 @@
 
   window.FirebaseApp = {
     state, Notify, Mailer,
-    init, toggleAuth, enablePush,
+    init, ensureReady, toggleAuth, signInGoogle, signInEmail, signUpEmail, signOutUser, enablePush,
     saveDocument, logQuestion, loadStats, loadDocuments, loadHistory,
     isReady: () => state.ready,
     ownerId: () => state.ownerId,
@@ -355,7 +526,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     const btn = document.getElementById("authBtn");
-    if (btn) btn.addEventListener("click", toggleAuth);
+    if (btn) btn.addEventListener("click", function(){ if (window.__openAccessPortal) window.__openAccessPortal(); else toggleAuth(); });
     updateAuthUI();
   });
   init();

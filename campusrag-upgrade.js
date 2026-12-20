@@ -1,7 +1,6 @@
 
 /* ===== Competition upgrade: multi-doc, timetable, fee calculator, planner+.ics, receipt, Judge Tour, dark mode, PWA ===== */
 function fmtMoney(n, cur){ const loc = cur==="Rs. " ? "en-IN" : "en-US"; return (cur||"Rs. ") + Math.round(n).toLocaleString(loc); }
-function fmtINR(n){ return fmtMoney(n, "Rs. "); }
 function parseAmount(v){ const n = parseInt(String(v).replace(/[^0-9]/g,""),10); return isNaN(n)?0:n; }
 function lateFeeRule(text){
   const m = text.match(/late fee of (?:Rs\.?|₹|INR)\s*([\d,]+)\s*per\s*(week|day|month)/i);
@@ -91,10 +90,10 @@ function runCalc(){
   const cur = (typeof currencyOf==="function") ? currencyOf($("calcAmount").selectedOptions && $("calcAmount").selectedOptions[0] ? $("calcAmount").selectedOptions[0].textContent : "") : "Rs. ";
   out.innerHTML = daysLate===0
     ? `✅ On time — no late fee.<br><span class="total">Total payable: ${fmtMoney(amount,cur)}</span><br><span class="small">Pay on or before ${due.toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"})}.</span>`
-    : `⚠️ ${daysLate} day(s) late = ${units} ${per}(s) × ${fmtMoney(latePer,cur)} late fee = <b>${fmtMoney(lateFee,cur)}</b><br><span class="total">Total payable: ${fmtMoney(amount+lateFee,cur)}</span><br><span class="small">Fee ${fmtMoney(amount,cur)} + late fee ${fmtMoney(lateFee,cur)}. Late-fee rule read from your document (editable above).</span>`;
+    : `⚠️ ${daysLate} ${daysLate === 1 ? "day" : "days"} late = ${units} ${per}${units === 1 ? "" : "s"} × ${fmtMoney(latePer,cur)} late fee = <b>${fmtMoney(lateFee,cur)}</b><br><span class="total">Total payable: ${fmtMoney(amount+lateFee,cur)}</span><br><span class="small">Fee ${fmtMoney(amount,cur)} + late fee ${fmtMoney(lateFee,cur)}. Late-fee rule read from your document (editable above).</span>`;
 }
 ["calcAmount","calcDue","calcPay","calcLate"].forEach(id=>{ const el=$(id); if(el) el.addEventListener("input",()=>{ el.dataset.touched="1"; runCalc(); }); });
-$("icsBtn").addEventListener("click", ()=>{
+on("icsBtn", "click", ()=>{
   const tasks = plannerTasks(_lastAlerts);
   if(!tasks.length){ toast("Add a document with deadlines first"); return; }
   const blob = new Blob([buildICS(tasks)], {type:"text/calendar"});
@@ -126,18 +125,18 @@ function renderReceipt(){
     <button class="btn btn-ghost btn-small" id="verifyBtn" type="button" style="margin-top:8px">✓ Verify this receipt</button>
     <span class="small" id="verifyOut"></span>
   </div>`;
-  $("verifyBtn").addEventListener("click", ()=>{
+  on("verifyBtn", "click", ()=>{
     const recomputed = receiptIdFor(lastResult);
     $("verifyOut").textContent = recomputed === lastResult.receiptId ? " ✅ Verified — ID matches the answer and sources exactly." : " ❌ Mismatch — content changed after receipt.";
   });
 }
-$("receiptBtn").addEventListener("click", ()=>{
+on("receiptBtn", "click", ()=>{
   if(!lastResult || lastResult.noAnswer){ toast("Ask a question with an answer first"); return; }
   if(window.SaaS && !SaaS.guardFeature("shareAnswers","Answer receipt PDF")){ renderReceipt(); return; }
   renderReceipt();
   const a = translateAnswer(lastResult.answerText);
   const s = lastResult.ranked.map((c,i)=>`<div class="src"><b>[${i+1}]</b> [${esc(c.doc||"Document")}] ${esc(c.text)}</div>`).join("");
-  $("printCard").innerHTML = `<h1><img src="assets/logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px"> CampusRAG Tutor — Answer Receipt</h1><p><b>Receipt ID:</b> ${lastResult.receiptId} · ${_receiptTime}</p><p><b>Question:</b> ${esc(lastResult.q)}</p><p><b>Answer:</b> ${esc(a)}</p><p><b>Confidence:</b> ${lastResult.confidence}% (${esc(lastResult.confLabel)})</p><h3>Sources (exact lines used)</h3>${s}<p style="color:#666">Verify: open CampusRAG Tutor, load the same document, ask the same question — the receipt ID must match. Built by Sarabu Manoj Kumar · KaizenQ · Shaivika Groups</p>`;
+  $("printCard").innerHTML = `<h1><img src="assets/logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px"> CampusRAG Tutor — Answer Receipt</h1><p><b>Receipt ID:</b> ${lastResult.receiptId} · ${_receiptTime}</p><p><b>Question:</b> ${esc(lastResult.q)}</p><p><b>Answer:</b> ${esc(a)}</p><p><b>Confidence:</b> ${lastResult.confidence}% (${esc(lastResult.confLabel)})</p><h3>Sources (exact lines used)</h3>${s}<p style="color:#666">Verify: open CampusRAG Tutor, load the same document, ask the same question — the receipt ID must match. Built by Shaivika Groups · KaizenQ</p>`;
   window.print();
 });
 
@@ -155,9 +154,9 @@ function addExtraDoc(name, text){
   extraDocs.push({name, text}); renderDocSlots(); analyzeDocument(); renderMap();
   toast("✅ Added: " + name + " — now ask across all documents");
 }
-$("addExamBtn").addEventListener("click", ()=>addExtraDoc("Exam Timetable — Nov 2027", EXAM_SAMPLE));
-$("addHostelBtn").addEventListener("click", ()=>addExtraDoc("Hostel & Mess Rules 2027-28", HOSTEL_SAMPLE));
-$("file2").addEventListener("change", async e=>{
+on("addExamBtn", "click", ()=>addExtraDoc("Exam Timetable — Nov 2027", EXAM_SAMPLE));
+on("addHostelBtn", "click", ()=>addExtraDoc("Hostel & Mess Rules 2027-28", HOSTEL_SAMPLE));
+on("file2", "change", async e=>{
   const f = e.target.files[0]; if(!f) return;
   if(!/\.(txt|md|pdf)$/i.test(f.name)){ toast("Please choose a .txt, .md or .pdf file"); e.target.value=""; return; }
   try{
@@ -177,22 +176,25 @@ $("file2").addEventListener("change", async e=>{
 function applyTheme(t){
   document.documentElement.setAttribute("data-theme", t);
   try{ localStorage.setItem("campusrag_theme", t); }catch(e){}
-  $("themeBtn").textContent = t==="dark" ? "☀️ Light" : "🌙 Dark";
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", t==="dark" ? "#0b1020" : "#6d28d9");
+  setText("themeBtn", t==="dark" ? "☀️ Light" : "🌙 Dark");
+  var _mt=document.querySelector('meta[name="theme-color"]'); if(_mt) _mt.setAttribute("content", t==="dark" ? "#0b1020" : "#6d28d9");
 }
-$("themeBtn").addEventListener("click", ()=>applyTheme(document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark"));
-(function(){ let t = "light"; try{ t = localStorage.getItem("campusrag_theme") || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }catch(e){} applyTheme(t); })();
+on("themeBtn", "click", ()=>applyTheme(document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark"));
+window.__crShellBound = 1; /* theme+install bound here; campusrag-motion.js shell block skips */
+(function(){ let t = "light"; try{ t = localStorage.getItem("campusrag_theme") || "light"; }catch(e){} applyTheme(t); })(); /* Light is the default theme; dark only via the toggle */
 
 /* ---------- PWA: service worker + install ---------- */
 let _installPrompt = null;
-window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); _installPrompt = e; $("installBtn").style.display = ""; });
-$("installBtn").addEventListener("click", async ()=>{ if(!_installPrompt) return; _installPrompt.prompt(); try{ await _installPrompt.userChoice; }catch(e){} _installPrompt = null; $("installBtn").style.display = "none"; });
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); _installPrompt = e; const b = $("installBtn"); if(b) b.style.display = ""; });
+on("installBtn", "click", async ()=>{ if(!_installPrompt) return; _installPrompt.prompt(); try{ await _installPrompt.userChoice; }catch(e){} _installPrompt = null; const b = $("installBtn"); if(b) b.style.display = "none"; });
 if("serviceWorker" in navigator){ window.addEventListener("load", ()=>{ navigator.serviceWorker.register("firebase-messaging-sw.js").catch(()=>{}); }); }
 
 /* ---------- Keyboard shortcut ---------- */
 document.addEventListener("keydown", e=>{
-  if(e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); $("q").focus(); }
-  if(e.key === "Escape" && $("tourBox").classList.contains("show")) endTour();
+  const q = $("q");
+  if(e.key === "/" && q && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); q.focus(); }
+  const tb = $("tourBox");
+  if(e.key === "Escape" && tb && tb.classList.contains("show")) endTour();
 });
 
 /* ---------- 60-Second Judge Tour ---------- */
@@ -221,11 +223,21 @@ function tourShow(i){
   clearTimeout(_tourTimer);
   if(_tourI < TOUR.length-1) _tourTimer = setTimeout(()=>tourShow(_tourI+1), 6500);
 }
-function endTour(){ window.__tourDemo = false; clearTimeout(_tourTimer); $("tourBox").classList.remove("show"); document.querySelectorAll(".tour-hl").forEach(el=>el.classList.remove("tour-hl")); }
-$("tourBtn").addEventListener("click", ()=>{ window.__tourDemo = true; $("tourBox").classList.add("show"); tourShow(0); });
-$("tourNext").addEventListener("click", ()=>{ if(_tourI === TOUR.length-1){ endTour(); toast("🎉 Tour complete — now try your own document!"); } else tourShow(_tourI+1); });
-$("tourBack").addEventListener("click", ()=>tourShow(_tourI-1));
-$("tourExit").addEventListener("click", endTour);
+function endTour(){ window.__tourDemo = false; clearTimeout(_tourTimer); const tb = $("tourBox"); if(tb) tb.classList.remove("show"); document.querySelectorAll(".tour-hl").forEach(el=>el.classList.remove("tour-hl")); const back = $("tourBtn") || $("onboardTourBtn"); if(back) back.focus(); }
+function startTour(){
+  // The tour demos live Tutor elements (#doc/#demo/#smart) that exist only on
+  // the Tutor page — from any other page, go there and run the real demo.
+  if(!$("doc")){ location.href = "/app?tour=1"; return; }
+  window.__tourDemo = true;
+  const tb = $("tourBox"); if(tb){ tb.setAttribute("aria-modal", "true"); tb.classList.add("show"); }
+  tourShow(0);
+  const nx = $("tourNext"); if(nx) nx.focus();
+}
+on("tourBtn", "click", startTour);
+on("onboardTourBtn", "click", startTour);
+on("tourNext", "click", ()=>{ if(_tourI === TOUR.length-1){ endTour(); toast("🎉 Tour complete — now try your own document!"); } else tourShow(_tourI+1); });
+on("tourBack", "click", ()=>tourShow(_tourI-1));
+on("tourExit", "click", endTour);
 
 /* ---------- Shareable answer links + PWA shortcuts ---------- */
 function showSharedAnswer(){
@@ -238,7 +250,7 @@ function showSharedAnswer(){
     if(payload.no){ ans.className="answer warn pop"; ans.textContent="This document does not mention that."; }
     else { ans.className="answer pop"; ans.textContent = payload.a || ""; }
     $("sources").innerHTML = (payload.s||[]).map((c,i)=>`<div class="source"><b>[${i+1}]</b> <span class="doc-badge">${esc(c.d||"Document")}</span>${c.p?`<span class="page-ref">p. ${c.p}</span>`:""}<br>${esc(c.t||"")}</div>`).join("") || "<p class='small'>No sources in this shared answer.</p>";
-    if(payload.c){ $("confWrap").style.display="block"; $("confPct").textContent = payload.c + "% · shared"; requestAnimationFrame(()=>{ $("confFill").style.width = payload.c + "%"; }); $("whyText").innerHTML = "<b>Shared answer</b> — confidence and sources travelled with the link. Load the same document below to verify it yourself."; }
+    if(payload.c){ $("confWrap").style.display="block"; setText("confPct", payload.c + "% · shared"); requestAnimationFrame(()=>{ $("confFill").style.width = payload.c + "%"; }); $("whyText").innerHTML = "<b>Shared answer</b> — confidence and sources travelled with the link. Load the same document below to verify it yourself."; }
     $("q").value = payload.q || "";
     document.querySelector("#demo").scrollIntoView({behavior:"smooth"});
   }catch(e){}
@@ -249,6 +261,10 @@ analyzeDocument();
 showSharedAnswer();
 (function(){
   const params = new URLSearchParams(location.search);
-  if(params.get("demo")==="sample" && !$("doc").value.trim()){ $("doc").value=SAMPLE; analyzeDocument(); }
-  if(params.get("tour")==="1"){ setTimeout(()=>{ window.__tourDemo = true; $("tourBox").classList.add("show"); tourShow(0); }, 600); }
+  const docEl = $("doc");
+  if(params.get("demo")==="sample"){
+    if(!docEl){ location.replace("/app?demo=sample"); return; }
+    if(!docEl.value.trim()){ docEl.value=SAMPLE; analyzeDocument(); }
+  }
+  if(params.get("tour")==="1"){ setTimeout(startTour, 600); }
 })();

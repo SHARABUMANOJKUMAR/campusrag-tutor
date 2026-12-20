@@ -1,41 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url>
-    <loc>https://campusrag-tutor-shaivika.vercel.app/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/"/>
-    <xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/"/>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-    <image:image>
-      <image:loc>https://campusrag-tutor-shaivika.vercel.app/assets/og-image.jpg</image:loc>
-      <image:title>CampusRAG Tutor — Ask your college documents. Get answers with sources.</image:title>
-      <image:caption>CampusRAG Tutor college document Q&amp;A app built by Sarabu Manoj Kumar, KaizenQ, Shaivika Groups</image:caption>
-    </image:image>
-    <image:image>
-      <image:loc>https://campusrag-tutor-shaivika.vercel.app/assets/logo.png</image:loc>
-      <image:title>CampusRAG Tutor logo</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://campusrag-tutor-shaivika.vercel.app/privacy.html</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://campusrag-tutor-shaivika.vercel.app/terms.html</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://campusrag-tutor-shaivika.vercel.app/refund.html</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/"/>
+<lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>1.0</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/app</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/app"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/app"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/app"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/app"/>
+<lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.95</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/hub</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/hub"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/hub"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/hub"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/hub"/>
+<lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.95</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/agents</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/agents"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/agents"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/agents"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/agents"/>
+<lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.9</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/pricing</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/pricing"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/pricing"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/pricing"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/pricing"/>
+<lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.9</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/about</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/about"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/about"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/about"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/about"/>
+<lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/faq</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/faq"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/faq"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/faq"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/faq"/>
+<lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/privacy</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/privacy"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/privacy"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/privacy"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/privacy"/>
+<lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.5</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/terms</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/terms"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/terms"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/terms"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/terms"/>
+<lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.5</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/refund</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/refund"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/refund"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/refund"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/refund"/>
+<lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.5</priority>
+</url>
+<url>
+<loc>https://campusrag-tutor-shaivika.vercel.app/sla</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://campusrag-tutor-shaivika.vercel.app/sla"/>
+<xhtml:link rel="alternate" hreflang="te" href="https://campusrag-tutor-shaivika.vercel.app/sla"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://campusrag-tutor-shaivika.vercel.app/sla"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://campusrag-tutor-shaivika.vercel.app/sla"/>
+<lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.4</priority>
+</url>
 </urlset>

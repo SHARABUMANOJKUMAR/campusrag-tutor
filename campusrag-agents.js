@@ -39,7 +39,11 @@
     return String(s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   }
   function splitSentences(text) {
-    return String(text || "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter((s) => s.length > 8);
+    // Protect abbreviations/decimals so "Rs. 85,000" stays one sentence
+    // (same technique as sentences() in campusrag-app.js); otherwise
+    // verifyAnswer judges amount fragments without their context.
+    const safe = String(text || "").replace(/\s+/g, " ").replace(/\b(Rs|Mr|Mrs|Ms|Dr|No|St)\./g, "$1␣").replace(/(\d)\.(\d)/g, "$1·$2");
+    return safe.split(/(?<=[.!?])\s+/).map((s) => s.replace(/(\d)·(\d)/g, "$1.$2").replace(/␣/g, ".").trim()).filter((s) => s.length > 8);
   }
   // Verify every answer sentence is supported by the source chunks.
   function verifyAnswer(answerText, chunkTexts) {
@@ -175,6 +179,18 @@
   // ---------- Storage helpers ----------
   function lsGet(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  // Email reminders are a Pro feature. SaaS enforces this where it is
+  // loaded; on pages without campusrag-saas.js (perf split), fall back
+  // to the plan SaaS cached in localStorage so gating is unchanged.
+  function canUseEmailReminders() {
+    if (window.SaaS && SaaS.canUse) return SaaS.canUse("emailReminders");
+    try {
+      const p = JSON.parse(localStorage.getItem("campusrag_plan") || "null");
+      if (!p || !p.plan || p.plan === "free") return false;
+      if (p.periodEnd && new Date(p.periodEnd) < new Date()) return false;
+      return true;
+    } catch (e) { return false; }
+  }
   function ownerId() {
     if (window.FirebaseApp && FirebaseApp.ownerId) return FirebaseApp.ownerId();
     let id = null;
@@ -189,7 +205,7 @@
     if (s < 60) return "just now";
     if (s < 3600) return Math.floor(s / 60) + " min ago";
     if (s < 86400) return Math.floor(s / 3600) + " hr ago";
-    return Math.floor(s / 86400) + " day(s) ago";
+    const dd = Math.floor(s / 86400); return dd + (dd === 1 ? " day ago" : " days ago");
   }
 
   // ---------- Automations settings ----------
@@ -296,7 +312,7 @@
     if (list) {
       list.innerHTML = notifications.length
         ? notifications.slice(0, 30).map(notifItemHTML).join("")
-        : '<p class="small" style="padding:14px">No notifications yet. Deadline alerts, study nudges and agent updates will appear here.</p>';
+        : '<div class="empty-state"><div class="lottie-empty" data-lottie="empty-bell" data-loop="1">🔔</div><p class="small">No notifications yet. Deadline alerts, study nudges and agent updates will appear here.</p></div>';
       wireNotifButtons(list);
     }
     renderHistory();
@@ -326,7 +342,8 @@
     if (!box) return;
     const items = notifications.filter(filterMatch);
     box.innerHTML = items.length ? items.map(notifItemHTML).join("")
-      : '<p class="small">Nothing here yet for this filter.</p>';
+      : '<div class="empty-state"><div class="lottie-empty" data-lottie="empty-bell" data-loop="1">🔔</div><p class="small">Nothing here yet for this filter.</p></div>';
+    if (window.CRAnim) CRAnim.init(box);
     wireNotifButtons(box);
   }
   function persistLocalNotifs() { lsSet("campusrag_notifications", notifications.slice(0, 100)); }
@@ -337,7 +354,9 @@
   function readOverrides() { return lsGet("campusrag_notif_read", {}); }
   function applyReadOverrides(list) {
     const ov = readOverrides();
-    list.forEach((n) => { if (n.id in ov) n.read = ov[n.id]; });
+    // Firestore (_fs) items: remote read state is the cross-device truth.
+    // Local/server items: local overrides apply (server copies are read-only).
+    list.forEach((n) => { if (!n._fs && n.id in ov) n.read = ov[n.id]; });
     return list;
   }
   async function markRead(id, read) {
@@ -415,7 +434,7 @@
     el.innerHTML = `<span aria-hidden="true">${NOTIF_ICONS[type] || "🔔"}</span><div><b>${escA(title)}</b><p>${escA(body)}</p></div>`;
     el.addEventListener("click", () => { openNotifPanel(true); el.remove(); });
     stack.appendChild(el);
-    setTimeout(() => { el.classList.add("hide"); setTimeout(() => el.remove(), 350); }, 5200);
+    setTimeout(() => { el.classList.add("hide"); setTimeout(() => el.remove(), 350); }, 4000);
   }
   // Central notify(): center + toast + browser/FCM push (unified).
   async function notify(type, title, body, opts) {
@@ -539,8 +558,7 @@
     if (settings.autoSummaryEmail && window.FirebaseApp && FirebaseApp.Mailer) {
       const email = FirebaseApp.Mailer.email();
       if (email) {
-        let allowed = true;
-        if (window.SaaS && SaaS.canUse) allowed = SaaS.canUse("emailReminders");
+        let allowed = canUseEmailReminders();
         if (allowed) {
           const res = await FirebaseApp.Mailer.documentSummary({
             title: docs[0] ? docs[0].name : "Document", type: type.primary,
@@ -573,8 +591,7 @@
         fired++;
         logActivity("Deadline Agent", `Reminder sent (${mark}-day mark)`, `${a.label} ${a.dateLabel}`);
         if (window.FirebaseApp && FirebaseApp.Mailer && FirebaseApp.Mailer.email()) {
-          let allowed = true;
-          if (window.SaaS && SaaS.canUse) allowed = SaaS.canUse("emailReminders");
+          let allowed = canUseEmailReminders();
           if (allowed) {
             const res = await FirebaseApp.Mailer.send("reminder", {
               subject: `⏰ Deadline ${when}: ${a.label}`,
@@ -796,8 +813,7 @@
         } catch (e) { /* insight still shown + notified */ }
       }
       if (settings.weeklyDigest && window.FirebaseApp && FirebaseApp.Mailer && FirebaseApp.Mailer.email()) {
-        let allowed = true;
-        if (window.SaaS && SaaS.canUse) allowed = SaaS.canUse("emailReminders");
+        let allowed = canUseEmailReminders();
         if (allowed) {
           const res = await FirebaseApp.Mailer.send("digest", {
             subject: "📊 Your weekly CampusRAG insight",
@@ -847,7 +863,8 @@
       ? activity.slice(0, 20).map((a) => `<div class="activity-item"><span aria-hidden="true">${icons[a.agent] || "🤖"}</span>
           <div><b>${escA(a.agent)}:</b> ${escA(a.action)}${a.detail ? `<br><span class="small">${escA(a.detail)}</span>` : ""}
           <br><span class="notif-time">${relTime(a.createdAt)}</span></div></div>`).join("")
-      : '<p class="small">Agent activity will appear here — add a document or ask a question.</p>';
+      : '<div class="empty-state"><div class="lottie-empty" data-lottie="empty-doc" data-loop="1">📄</div><p class="small">Agent activity will appear here — add a document or ask a question.</p></div>';
+    if (window.CRAnim) CRAnim.init(box);
   }
 
   // ---------- Plan / payment notifications ----------
@@ -970,4 +987,27 @@
     getSettings: () => settings, getNotifications: () => notifications,
     pure: { deadlineMark, verifyAnswer, buildStudyPlan, weeklyInsight, supportAnswer, topicWords }
   };
+// Real-time: live agent activity + study plan sync from CampusRT
+document.addEventListener("campusrag-rt-activity", (e) => {
+  const items = (e.detail && e.detail.activity) || [];
+  if (!items.length) return;
+  const ids = new Set(activity.map((a) => a.id));
+  let added = 0;
+  items.forEach((r) => { if (!ids.has(r.id)) { activity.push(r); added++; } });
+  if (added) { activity.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); activity = activity.slice(0, 100); renderActivity(); }
+});
+document.addEventListener("campusrag-rt-study", (e) => {
+  const plan = e.detail && e.detail.plan;
+  if (!plan || !Array.isArray(plan.tasks)) return;
+  const before = JSON.stringify(studyPlan.done || {});
+  studyPlan = { tasks: plan.tasks, done: plan.done || {} };
+  if (JSON.stringify(studyPlan.done) !== before) renderStudyPlan();
+});
+document.addEventListener("campusrag-rt-settings", (e) => {
+  const d = e.detail && e.detail.settings;
+  if (!d) return;
+  settings = { ...DEFAULT_SETTINGS, ...d, types: { ...DEFAULT_SETTINGS.types, ...(d.types || {}) } };
+  settingsSync = "cloud";
+  renderSettings();
+});
 })();

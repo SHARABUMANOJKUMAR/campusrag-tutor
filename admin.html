@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="dns-prefetch" href="https://sdk.cashfree.com"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CampusRAG Admin + CRM — Shaivika Groups</title><meta name="description" content="CampusRAG Tutor founder admin and CRM workspace. Restricted access."><meta name="robots" content="noindex, nofollow"><meta name="description" content="CampusRAG Tutor founder admin and CRM workspace. Restricted access."><meta name="robots" content="noindex, nofollow"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/favicon-32.png"><link rel="manifest" href="manifest.json">
+<style>
+:root{--violet:#6d28d9;--teal:#0f766e;--ink:#0b1026;--line:#e3e8f5;--muted:#64748b;--bg:#f4f6fb;--card:#fff;--red:#dc2626;--amber:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1200px;margin:0 auto;padding:18px}
+header{background:linear-gradient(135deg,var(--violet),var(--teal));color:#fff;padding:18px 0}
+header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px}header p{margin:2px 0 0;opacity:.92;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.stat .n{font-size:26px;font-weight:800;color:var(--violet)}.stat .l{font-size:12px;color:var(--muted)}
+.btn{background:var(--violet);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--violet);border:1px solid var(--violet)}
+.btn.small{padding:6px 10px;font-size:13px}.btn:disabled{opacity:.5}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;margin:4px 0 10px}
+label{font-size:13px;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
+.tabs button.active{background:var(--violet);color:#fff;border-color:var(--violet)}
+.board{display:grid;grid-template-columns:repeat(7,minmax(190px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
+.col{background:#eef1f9;border-radius:14px;padding:10px;min-height:220px}
+.col h4{margin:0 0 4px;font-size:13px}.col .rule{font-size:11px;color:var(--muted);margin-bottom:8px}
+.lead{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
+.lead b{font-size:14px}.lead .meta{font-size:12px;color:var(--muted)}
+.lead select{margin:6px 0 0;padding:6px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.overdue{background:#fef2f2}.badge{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;background:#ede9fe;color:var(--violet)}
+.badge.red{background:#fee2e2;color:var(--red)}.badge.amber{background:#fef3c7;color:#92400e}.badge.green{background:#d1fae5;color:#065f46}
+.small{font-size:13px;color:var(--muted)}a{color:var(--violet);font-weight:700}
+.timeline{border-left:3px solid var(--line);padding-left:14px}.timeline div{margin:8px 0}
+#loginCard{max-width:420px;margin:40px auto}
+@media(max-width:640px){.board{grid-template-columns:repeat(7,220px)}}
+
+/* Motion + phone-first CRM */
+.lead{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s}.lead:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(109,40,217,.14)}
+.stat{transition:transform .25s cubic-bezier(.22,1,.36,1)}.stat:hover{transform:translateY(-3px)}
+.btn{transition:transform .15s,box-shadow .15s}.btn:active{transform:scale(.97)}
+@media(max-width:768px){
+  table{display:block}thead{display:none}tr{display:block;border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:10px;background:#fff}
+  td{display:flex;justify-content:space-between;gap:12px;border:0;padding:6px 2px}td::before{content:attr(data-l);font-weight:800;color:var(--muted);font-size:12px}
+  .board{grid-template-columns:repeat(7,240px)}
+  input,select,textarea{font-size:16px;min-height:46px}.btn{min-height:44px}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* Visual polish: tap targets + dark mode */.btn{min-height:44px}.btn.small{min-height:44px;padding:10px 14px}.tabs button{min-height:44px;padding:10px 16px}.lead select{min-height:40px;font-size:13px}.board{scroll-snap-type:x proximity}.board .col{scroll-snap-align:start}[data-theme="dark"]{--ink:#E6EBF5;--line:rgba(255,255,255,.12);--muted:#A8B3C7;--bg:#0B1026;--card:#131A33}[data-theme="dark"] body{background:var(--bg);color:var(--ink)}[data-theme="dark"] .col{background:#0F1730}[data-theme="dark"] .lead{background:#131A33}[data-theme="dark"] .btn.ghost{background:rgba(255,255,255,.06);color:#C4B5FD;border-color:#8B5CF6}[data-theme="dark"] .tabs button{background:#151D38;color:#E2E8F0}[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea{background:#0F1730;color:#F1F5F9}[data-theme="dark"] .badge{background:rgba(139,92,246,.2);color:#C4B5FD}[data-theme="dark"] .overdue{background:rgba(248,113,113,.12)}@media(max-width:768px){[data-theme="dark"] tr{background:#131A33}}
+</style><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="campusrag-style.css?v=20261220m1"><link rel="stylesheet" href="campusrag-motion.css?v=20261220h1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" data-async-css><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap"></noscript><script defer src="campusrag-boot.js?v=20261220b2"></script></head><body>
+
+<div class="wrap">
+  <div class="card" id="loginCard"><div class="admin-login-brand"><img loading="lazy" decoding="async" src="assets/logo.svg" alt="" width="56" height="56"><div><h1>CampusRAG Admin</h1><p class="small">Founder panel · Built by Shaivika Groups</p></div></div><h2>🔐 Admin login</h2><p class="small">Founder access only. Session lasts 12 hours. 5 attempts per 15 minutes.</p>
+    <label>Username</label><input id="loginUser" autocomplete="username" placeholder="Username" aria-label="Username">
+    <label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <button class="btn" id="loginBtn" style="width:100%">Log in →</button><p class="small" id="loginMsg" aria-live="polite"></p></div>
+
+  <div id="panel" class="admin-shell" style="display:none">
+    <aside class="admin-side" id="adminSide">
+      <div class="side-brand"><img loading="lazy" decoding="async" src="assets/logo.svg" alt="" width="40" height="40"><span><b>CampusRAG Tutor</b><small>ADMIN WORKSPACE</small></span></div>
+      <p class="side-menu-label">MENU</p>
+      <nav class="tabs side-nav" role="tablist">
+        <button data-tab="dash" class="active">📊 Dashboard</button>
+        <button data-tab="crm">🎯 CRM Leads</button>
+        <button data-tab="tasks">📞 Follow-ups <span id="overdueBadge" class="badge red" style="display:none"></span></button>
+        <button data-tab="contacts">👥 Users &amp; Contacts</button>
+        <button data-tab="coupons">🎟️ Coupons &amp; Offers</button>
+        <button data-tab="ops">⚙️ Automations &amp; Email</button>
+        <button data-tab="content">📢 Content &amp; Settings</button>
+      </nav>
+      <div class="side-user"><span class="side-avatar">SMK</span><span><b>Sarabu Manoj Kumar</b><small>Founder · Shaivika Groups</small></span></div>
+      <button class="btn ghost small side-logout" id="logoutBtn" style="display:none">Log out</button>
+    </aside>
+    <div class="admin-main">
+      <div class="admin-topbar"><button class="side-toggle" id="sideToggle" type="button" aria-label="Open menu">☰</button><p class="crumb">ADMIN · CAMPUSRAG <span>/</span> <b id="crumbTab">Dashboard</b></p><span class="top-spacer"></span><span class="lang-pill">EN</span><span id="rtPill" class="badge">Checking session…</span><a class="btn ghost small" href="/" style="text-decoration:none">← App</a><span class="side-avatar">SMK</span></div>
+
+    <section id="tab-dash"><div class="card admin-hero"><h2 class="grad">CampusRAG Admin</h2><p>Welcome back, Manoj. Your whole company at a glance — leads, users, automations and feedback, live.</p><ul class="cta-pills"><li>Real-time sync</li><li>Founder only</li><li>Secure session</li></ul><div class="row"><button class="btn btn-primary" id="heroCrmBtn" type="button">Open CRM pipeline →</button></div></div><div class="card"><h2>📊 Live company dashboard <span class="badge live-badge">LIVE</span></h2><div class="grid" id="dashStats"><p class="small">Loading…</p></div><p class="small" id="dashNote"></p><div class="row"><button class="btn ghost small" id="dashRefresh">↻ Refresh</button><span class="small">Auto-refreshes every 30 seconds.</span></div></div>
+      <div class="card"><h3>🎯 CRM snapshot</h3><div class="grid" id="crmStats"></div><p class="small" id="crmSources"></p></div>
+      <div class="card"><h3>💚 Satisfaction & feedback</h3><div id="feedbackBox" class="small">Loading…</div></div></section>
+
+    <section id="tab-crm" style="display:none"><div class="card"><h2>🎯 Leads pipeline</h2>
+      <div class="row"><button class="btn small" id="addLeadBtn">＋ Add lead</button><label class="btn ghost small" style="cursor:pointer">⬆ Import CSV<input type="file" id="csvFile" accept=".csv" style="display:none"></label><button class="btn ghost small" id="exportBtn">⬇ Export CSV</button><span class="small" id="crmMsg"></span></div>
+      <div id="addLeadForm" style="display:none;margin-top:12px"><div class="row"><input id="nlName" placeholder="Name" style="flex:1;min-width:140px" aria-label="Lead name"><input id="nlPhone" placeholder="WhatsApp number" style="flex:1;min-width:140px" aria-label="Lead WhatsApp number"><input id="nlEmail" placeholder="Email" style="flex:1;min-width:140px" aria-label="Lead email"></div>
+      <div class="row"><select id="nlType" aria-label="Lead type"><option value="student">Student</option><option value="classrep">Class Rep</option><option value="college">College</option><option value="client">Service client</option></select><select id="nlSource" aria-label="Lead source"><option>WhatsApp DEMO</option><option>WhatsApp AUDIT</option><option>WhatsApp PRO</option><option>WhatsApp COLLEGE</option><option>website-form</option><option>webinar</option><option>referral</option><option>manual</option></select><input id="nlValue" type="number" placeholder="Deal value ₹" style="max-width:160px" aria-label="Deal value in rupees"><button class="btn small" id="nlSave">Save lead</button></div></div>
+      <div class="board" id="pipeline" style="margin-top:14px"></div></div>
+      <div class="card" id="leadDetail" style="display:none"><h3 id="ldTitle">Lead</h3><div id="ldBody"></div></div></section>
+
+    <section id="tab-tasks" style="display:none"><div class="card"><h2>📞 Follow-up tasks (3-touch system)</h2><p class="small">Touch 1 within 1 hour · Touch 2 next day · Touch 3 day 3 · then weekly nurture. Overdue tasks are highlighted. WhatsApp buttons open prefilled scripts.</p><div id="taskList"></div></div></section>
+
+    <section id="tab-contacts" style="display:none"><div class="card"><h2>👥 Contacts</h2><div id="contactList"></div></div></section>
+
+    <section id="tab-ops" style="display:none"><div class="card"><h2>⚙️ Automation health</h2><div id="healthBox"></div><div class="row"><button class="btn small" id="cronBtn">▶ Run daily automation now</button><button class="btn ghost small" id="healthBtn">↻ Refresh health</button><span class="small" id="cronMsg"></span></div></div>
+      <div class="card"><h3>📬 Email outbox (dead-letter viewer)</h3><div id="outboxBox"></div></div>
+      <div class="card"><h3>🤖 Agent activity (live)</h3><div id="activityBox"></div></div></section>
+
+    <section id="tab-coupons" style="display:none">
+      <div class="card"><h2>🎟️ Coupons, discounts & offers</h2>
+        <div class="grid" id="couponStats"><p class="small">Loading…</p></div>
+        <div class="row" style="margin-top:10px"><button class="btn small" id="couponNewBtn">＋ Create coupon</button>
+        <button class="btn ghost small" id="offerNewBtn">📣 Release an offer</button>
+        <button class="btn ghost small" id="welcomeBtn">🚀 One-click: WELCOME50 launch offer</button>
+        <span class="small" id="couponMsg"></span></div>
+        <div id="couponForm" style="display:none;margin-top:14px">
+          <h3 id="couponFormTitle">Create coupon</h3>
+          <div class="row"><input id="cpCode" placeholder="Code (e.g. WELCOME50) — blank = auto" style="flex:1;min-width:180px;text-transform:uppercase" aria-label="Coupon code">
+          <button class="btn ghost small" id="cpGenBtn" type="button">🎲 Generate</button></div>
+          <div class="row">
+            <select id="cpType" style="flex:1;min-width:150px" aria-label="Coupon type"><option value="percent">% off</option><option value="flat">₹ off (flat)</option><option value="freeMonths">Free months</option></select>
+            <input id="cpValue" type="number" min="1" placeholder="Value (50 = 50% / ₹50 / 2 months)" style="flex:1;min-width:180px" aria-label="Coupon value">
+            <input id="cpCampaign" placeholder="Campaign name (e.g. Launch, Diwali)" style="flex:1;min-width:160px" aria-label="Campaign name">
+          </div>
+          <label>Applicable plans (none ticked = all paid plans)</label>
+          <div class="row"><label><input type="checkbox" class="cpPlan" value="pro" style="width:auto"> Student Pro</label>
+          <label><input type="checkbox" class="cpPlan" value="classrep" style="width:auto"> Class Rep</label>
+          <label><input type="checkbox" class="cpPlan" value="institution" style="width:auto"> Institution</label></div>
+          <div class="row">
+            <input id="cpUsageLimit" type="number" min="0" placeholder="Total usage limit (0 = unlimited)" style="flex:1;min-width:170px" aria-label="Total usage limit">
+            <input id="cpPerUser" type="number" min="0" value="1" placeholder="Per-user limit" style="flex:1;min-width:140px" aria-label="Per-user limit">
+          </div>
+          <div class="row">
+            <label style="flex:1;min-width:170px">Starts <input id="cpStarts" type="datetime-local"></label>
+            <label style="flex:1;min-width:170px">Ends <input id="cpEnds" type="datetime-local"></label>
+          </div>
+          <label><input type="checkbox" id="cpIsOffer" style="width:auto"> 📣 Public offer — show banner on Home + Pricing</label>
+          <div id="cpOfferFields" style="display:none">
+            <input id="cpOfferTitle" placeholder="Offer title (e.g. Launch Offer — 50% off first month)" aria-label="Offer title">
+            <input id="cpOfferText" placeholder="Offer line (e.g. First 200 students · UPI accepted · 7-day money-back)" aria-label="Offer text">
+          </div>
+          <label><input type="checkbox" id="cpActive" checked style="width:auto"> Active</label>
+          <div class="row"><button class="btn small" id="cpSaveBtn">Save coupon</button>
+          <button class="btn ghost small" id="cpCancelBtn" type="button">Cancel</button></div>
+          <p class="small">Discount applies to the subscription price. The one-time Institution setup fee (₹9,999) is never discounted. 100% off = plan activates free, no payment needed.</p>
+        </div>
+      </div>
+      <div class="card"><h3>All coupons</h3><div id="couponList"></div></div>
+      <div class="card"><h3>Recent redemptions</h3><div id="redemptionList"></div></div>
+    </section>
+    <section id="tab-content" style="display:none"><div class="card"><h2>📢 Announcement banner</h2><p class="small">Shown at the top of the app for all students.</p><textarea id="annText" rows="2" placeholder="e.g. Agentic AI Workshop 4–9 Jan — register now!" aria-label="Announcement text"></textarea><label><input type="checkbox" id="annActive" style="width:auto"> Show banner</label><div class="row"><button class="btn small" id="annSave">Save announcement</button><span class="small" id="annMsg"></span></div></div>
+      <div class="card"><h3>✉️ Website contact messages</h3><div id="contactMsgs"></div></div></section></div></div>
+</div>
+<script defer src="admin.js?v=20261220r"></script><script>(function(){var names={dash:"Dashboard",crm:"CRM Leads",tasks:"Follow-ups",contacts:"Users & Contacts",coupons:"Coupons & Offers",ops:"Automations & Email",content:"Content & Settings"};document.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("click",function(){var c=document.getElementById("crumbTab");if(c)c.textContent=names[b.dataset.tab]||"Dashboard";document.getElementById("adminSide").classList.remove("open");});});var t=document.getElementById("sideToggle");if(t)t.addEventListener("click",function(){document.getElementById("adminSide").classList.toggle("open");});var hc=document.getElementById("heroCrmBtn");if(hc)hc.addEventListener("click",function(){var b=document.querySelector('[data-tab="crm"]');if(b)b.click();});})();</script><script defer src="campusrag-motion.js?v=20261220m2"></script></body></html>

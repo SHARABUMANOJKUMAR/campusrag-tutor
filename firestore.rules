@@ -1,11 +1,19 @@
 rules_version = '2';
-// CampusRAG Tutor — Firestore security rules (LIVE demo rules, 2026-12-20)
-// Spark free plan, region asia-south1. Demo posture for the challenge:
-// documents / questions / stats are open so guest mode works end-to-end;
-// the mail outbox accepts creates (queue) but clients cannot read or edit
-// queued mail; user profiles stay owner-only. Tighten before real launch:
-// restrict documents/questions to ownerMatches(ownerId) and stats writes
-// to validated increments (see git history for the stricter draft).
+// CampusRAG Tutor — Firestore security rules (HARDENED Stage 1, 2026-12-20)
+// Why: Cashfree production payments went live today, and GitHub flagged the
+// Firebase web API key in the public repo. Firebase web keys are public by
+// design — the real lock is these rules. Stage 1 locks every money / personal
+// -data collection while keeping the guest demo working exactly as before.
+//
+// Server access: /api/agents.js now calls Firestore with a service-account
+// OAuth token (scope datastore), which bypasses rules. That is what lets
+// crm_*, contact_messages reads, feedback/nps admin reads and push-token
+// reads keep working after this lock. Client mirror writes that fail under
+// these rules already fail silently in the app (.catch(() => {})).
+//
+// Stage 2 (after the Hostinger submit): anonymous sign-in for guests, then
+// owner-scoped rules (request.auth.uid == ownerId) for documents, questions,
+// notifications, btech_hub and study_plans.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -13,32 +21,40 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Demo collections (guest mode). Deletes locked so nobody can wipe the
+    // shared demo data; owner-scoping lands in Stage 2.
     match /documents/{docId} {
-      allow read, write: if true; // demo-open (guest + signed-in)
+      allow read, create, update: if true;
+      allow delete: if false;
     }
 
     match /questions/{qid} {
-      allow read, write: if true; // demo-open (community stats + history)
+      allow read, create, update: if true;
+      allow delete: if false;
     }
 
     match /stats/{statId} {
-      allow read, write: if true; // demo-open (aggregate counters)
+      allow read, create, update: if true;
+      allow delete: if false;
     }
 
-    // SaaS collections (plans, metering, satisfaction)
+    // Money collections: the server (/api/subscription, /api/usage, Blob
+    // store) is the billing source of truth. Clients may read their own
+    // mirror doc (realtime plan listener) but can never write a plan —
+    // nobody can grant themselves Pro from the browser console.
     match /subscriptions/{ownerId} {
-      // Owner reads/writes own plan record (synced from /api/subscription,
-      // whose server-side record is the billing source of truth).
-      allow read, write: if true; // demo posture; tighten to owner auth before scale
+      allow get: if true;
+      allow list, write: if false;
     }
 
     match /usage/{usageId} {
-      allow read, write: if true; // demo posture (monthly metering mirror)
+      allow get: if true;
+      allow list, write: if false;
     }
 
     match /feedback/{fid} {
       allow create: if request.resource.data.kind in ['thumbs', 'report'];
-      allow read, update, delete: if false; // founder reads aggregates via /api/admin-stats
+      allow read, update, delete: if false; // founder reads via admin API (service account)
     }
 
     match /nps/{nid} {
@@ -49,32 +65,75 @@ service cloud.firestore {
 
     match /mail/{mailId} {
       // Email outbox: clients + /api/email may queue mail; only the
-      // email pipeline (provider/Functions) may read or update it.
+      // email pipeline may read or update it.
       allow create: if request.resource.data.to is string
-        && request.resource.data.kind in ['welcome', 'summary', 'reminder', 'digest'];
+        && request.resource.data.kind in ['welcome', 'summary', 'reminder', 'digest', 'payment', 'followup', 'demo'];
       allow read, update, delete: if false;
     }
 
-    // Agents + Notification Center collections (demo posture, same as
-    // documents/questions; tighten to owner auth before scale).
+    // Agents + Notification Center (client marks read / clears own items;
+    // owner-scoping lands in Stage 2).
     match /notifications/{nid} {
-      allow read, write: if true;
+      allow read, create, update, delete: if true;
     }
 
     match /agent_activity/{aid} {
-      allow read, write: if true;
+      allow read, create: if true;
+      allow update, delete: if false;
     }
 
     match /automation_settings/{ownerId} {
-      allow read, write: if true;
+      allow get, create, update: if true;
+      allow list, delete: if false;
     }
 
     match /study_plans/{ownerId} {
-      allow read, write: if true;
+      allow get, create, update: if true;
+      allow list, delete: if false;
     }
 
     match /agent_insights/{ownerId} {
-      allow read, write: if true;
+      allow get, create, update: if true;
+      allow list, delete: if false;
     }
+
+    // KaizenQ B.Tech Student Hub state (attendance, CGPA, exams, timetable…)
+    // Client reads/writes its own doc; the server cron lists all owners via
+    // service account. Listing from the browser is locked.
+    match /btech_hub/{ownerId} {
+      allow get, create, update: if true;
+      allow list, delete: if false;
+    }
+
+    // FCM push tokens: the app writes its token; only the server reads them.
+    match /push_tokens/{ownerId} {
+      allow create, update: if request.resource.data.token is string;
+      allow read, delete: if false;
+    }
+
+    // Brand-site contact messages: public create only. Names, emails and
+    // messages are personal data — nobody reads or deletes them from the
+    // browser. Founder reads via admin API (service account).
+    match /contact_messages/{cid} {
+      allow create: if request.resource.data.email is string && request.resource.data.message is string;
+      allow read, update, delete: if false;
+    }
+
+    // CRM (admin panel only, service account). Leads carry names, phone
+    // numbers and emails — fully locked to the browser.
+    match /crm_leads/{lid} { allow read, write: if false; }
+    match /crm_contacts/{cid} { allow read, write: if false; }
+    match /crm_activities/{aid} { allow read, write: if false; }
+    match /crm_tasks/{tid} { allow read, write: if false; }
+
+    // Coupons, discounts & offers (2026-12-20). Blob is the billing source
+    // of truth; these Firestore collections are server mirrors read by the
+    // CRM/admin via service account. Fully locked to the browser — coupon
+    // codes, limits and redemptions must never be readable or writable
+    // client-side. NOTE: publish these updated rules in Firebase Console
+    // (Firestore → Rules) after deploy; until published, the mirror writes
+    // are best-effort and Blob remains authoritative.
+    match /coupons/{code} { allow read, write: if false; }
+    match /coupon_redemptions/{orderId} { allow read, write: if false; }
   }
 }

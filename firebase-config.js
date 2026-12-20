@@ -2,12 +2,19 @@
 // CampusRAG Tutor — Firebase configuration (LIVE, activated 2026-12-20)
 // Project: campusrag-tutor (Spark free plan), Firestore region asia-south1.
 // Google sign-in enabled. Web Push (FCM) VAPID key configured.
+// Custom auth domain (2026-12-20): authDomain is our own Vercel domain;
+// vercel.json proxies /__/auth/* and /__/firebase/* to the Firebase
+// project's firebaseapp.com host so the OAuth handler runs on our domain.
+// Requires (Firebase Console): Authentication → Settings → Authorized
+// domains includes campusrag-tutor-shaivika.vercel.app, and the Google
+// OAuth client has redirect URI
+// https://campusrag-tutor-shaivika.vercel.app/__/auth/handler.
 // The web apiKey below is a public Firebase web config value (safe to ship
 // in browser code; access is controlled by Firestore Security Rules).
 // ============================================================
 window.CAMPUSRAG_FIREBASE_CONFIG = {
   apiKey: "AIzaSyBUSLP6jmNR3wLEfo8K4ZjNhdJlkhdrFyk",
-  authDomain: "onyx-incentive-457315-n8.firebaseapp.com",
+  authDomain: "campusrag-tutor-shaivika.vercel.app",
   projectId: "onyx-incentive-457315-n8",
   storageBucket: "onyx-incentive-457315-n8.firebasestorage.app",
   messagingSenderId: "1030314011271",
