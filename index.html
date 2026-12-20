@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusRAG Tutor — Ask your college documents. Get answers with sources.</title>
+<meta name="description" content="Students paste a college document, ask any question, and get a clear answer with the exact source lines — in seconds, not hours of searching.">
+<style>
+:root{--ink:#14213d;--muted:#5b6b82;--brand:#6d28d9;--brand2:#0ea5a4;--bg:#f6f8ff;--card:#fff;--line:#e3e9f5;--ok:#0f766e;--warn:#b45309}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eef2ff 0,#f6f8ff 420px,#fff 100%)}
+a{color:var(--brand)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding:22px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px;font-weight:900;font-size:22px}
+.logo-badge{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-size:22px}
+.nav a{margin-left:16px;text-decoration:none;font-weight:700;color:var(--muted)}
+.hero{text-align:center;padding:54px 0 34px}
+.pill{display:inline-block;background:#ede9fe;color:#5b21b6;font-weight:800;padding:7px 14px;border-radius:999px;font-size:13px}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.06;margin:18px auto 14px;max-width:820px}
+h1 .grad{background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:19px;color:var(--muted);max-width:720px;margin:0 auto 26px;line-height:1.6}
+.btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;font-weight:900;padding:14px 24px;border-radius:14px;font-size:16px}
+.btn-primary{background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 10px 24px rgba(109,40,217,.25)}
+.btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:34px 0 8px}
+.step,.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 30px rgba(20,33,61,.06)}
+.step .num{width:38px;height:38px;border-radius:12px;background:#ede9fe;color:#5b21b6;display:grid;place-items:center;font-weight:900;margin-bottom:10px}
+section{padding:34px 0}
+h2{font-size:30px;margin:0 0 8px}h3{margin:0 0 8px}
+.sub{color:var(--muted);line-height:1.6;margin:0 0 18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+label{font-weight:800;display:block;margin:14px 0 7px}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:inherit;background:#fbfcff}
+textarea{min-height:220px;resize:vertical;line-height:1.55}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+.stat{display:inline-block;background:#ecfeff;color:#155e75;border:1px solid #a5f3fc;padding:7px 12px;border-radius:999px;font-weight:800;font-size:13px}
+.answer{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:16px;padding:18px;line-height:1.7;min-height:96px}
+.answer.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.source{border:1px solid var(--line);border-left:5px solid var(--brand2);border-radius:12px;padding:13px 15px;margin-top:10px;background:#fff;line-height:1.6}
+.source b{color:var(--brand)}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-weight:900;margin-top:14px}
+.flow span{background:#eef2ff;border-radius:999px;padding:8px 12px}
+.slider{margin:18px 0}
+.slider-head{display:flex;justify-content:space-between;font-weight:900}
+.slider-head output{background:#ede9fe;color:#5b21b6;padding:3px 10px;border-radius:999px}
+input[type=range]{width:100%;accent-color:var(--brand);height:28px}
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+footer{border-top:1px solid var(--line);padding:26px 0 34px;text-align:center;color:var(--muted);font-weight:700}
+@media(max-width:820px){.steps,.grid2,.who{grid-template-columns:1fr}.hero{padding-top:34px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><div class="logo-badge">🎓</div>CampusRAG Tutor</div>
+  <nav class="nav"><a href="#demo">Live Demo</a><a href="#playground">Playground</a><a href="#who">Who it helps</a></nav>
+</header>
+
+<div class="hero">
+  <span class="pill">✨ Answers with proof — no guessing</span>
+  <h1>Ask your college documents. <span class="grad">Get answers with sources.</span></h1>
+  <p class="lead">Upload or paste a college document, ask a question, and get an answer with the exact source lines — no more searching long PDFs.</p>
+  <a class="btn btn-primary" href="#demo">Try the live demo →</a>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h3>Add your document</h3><p class="sub">Paste text or upload a file.</p></div>
+    <div class="step"><div class="num">2</div><h3>Ask a question</h3><p class="sub">Use simple, everyday words.</p></div>
+    <div class="step"><div class="num">3</div><h3>Get a cited answer</h3><p class="sub">Check the exact source lines.</p></div>
+  </div>
+</div>
+
+<section id="who">
+  <h2>Who it helps</h2>
+  <p class="sub">College information is buried in long PDFs and notices. CampusRAG Tutor gives the answer in seconds — with proof.</p>
+  <div class="who">
+    <div class="card"><h3>🎓 Students</h3><p class="sub">Find fees, deadlines, hostel rules and exam dates fast — and trust the answer.</p></div>
+    <div class="card"><h3>🧑‍🤝‍🧑 Class representatives</h3><p class="sub">Answer the same class questions again and again, with sources to share.</p></div>
+    <div class="card"><h3>🏫 College help desks</h3><p class="sub">Give correct, checkable answers from official notices every time.</p></div>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>Live demo</h2>
+  <p class="sub">Load the sample document, ask a question, and see the answer with its sources.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>1 · Your document</h3>
+      <label for="doc">Paste a college document</label>
+      <textarea id="doc" placeholder="Paste a fee circular, exam notice, hostel rules…"></textarea>
+      <div class="row">
+        <button class="btn btn-primary" id="sampleBtn" type="button">Load sample document</button>
+        <label class="btn btn-ghost" for="file" style="margin:0">Upload .txt / .pdf</label>
+        <input id="file" type="file" accept=".txt,.md,.pdf,text/plain,application/pdf" hidden>
+        <span class="stat" id="chunkStat">0 chunks created</span>
+      </div>
+      <p class="small" id="fileMsg">Pasted text always works. PDF upload reads the text in your browser.</p>
+      <div class="flow"><span>Document</span>→<span>Chunks</span>→<span>Retrieve</span>→<span>Cited answer</span></div>
+    </div>
+    <div class="card">
+      <h3>2 · Ask a question</h3>
+      <label for="q">Your question</label>
+      <input id="q" type="text" placeholder="What is the CSE tuition fee and the last date to pay?">
+      <div class="row">
+        <button class="btn btn-primary" id="askBtn" type="button">Ask</button>
+        <button class="btn btn-ghost" id="feeBtn" type="button">Try: CSE fee question</button>
+        <button class="btn btn-ghost" id="noBtn" type="button">Try a question with no answer</button>
+      </div>
+      <label>Answer</label>
+      <div class="answer" id="answer">Add a document and ask a question. Your cited answer will appear here.</div>
+      <label>Sources</label>
+      <div id="sources"><p class="small">The exact chunks used for the answer will appear here as [1], [2], [3].</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="playground">
+  <h2>Parameters Playground</h2>
+  <p class="sub">Change a setting, watch the chunk count update, then ask again — see how RAG settings change the answer.</p>
+  <div class="card">
+    <div class="slider"><div class="slider-head"><span>Chunk Size (words)</span><output id="csOut">90</output></div>
+      <input type="range" id="chunkSize" min="30" max="300" step="10" value="90">
+      <p class="small">How big each piece of the document is. Smaller chunks are more focused; bigger chunks carry more context.</p></div>
+    <div class="slider"><div class="slider-head"><span>Overlap (words)</span><output id="ovOut">15</output></div>
+      <input type="range" id="overlap" min="0" max="60" step="5" value="15">
+      <p class="small">Words repeated between neighbouring chunks, so an answer split across a boundary is not lost.</p></div>
+    <div class="slider"><div class="slider-head"><span>Top-K (chunks retrieved)</span><output id="kOut">3</output></div>
+      <input type="range" id="topK" min="1" max="5" step="1" value="3">
+      <p class="small">How many of the best-matching chunks are used to answer. Higher K sees more evidence.</p></div>
+    <div class="slider"><div class="slider-head"><span>Temperature</span><output id="tOut">0.2</output></div>
+      <input type="range" id="temp" min="0" max="1" step="0.1" value="0.2">
+      <p class="small">Answer style: low temperature gives short, strict answers; higher adds more supporting detail — always from the sources, never guessed.</p></div>
+  </div>
+</section>
+</div>
+<footer>Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const SAMPLE = `ABC College of Engineering — Official Student Notice 2026-27
+
+Tuition Fees:
+The CSE tuition fee is Rs. 85,000 per year. The ECE tuition fee is Rs. 78,000 per year. The Mechanical tuition fee is Rs. 72,000 per year. Students must pay the tuition fee on or before 15 August 2026. A late fee of Rs. 500 per week applies after the last date. Fee payment is accepted online through the college portal and at the accounts office.
+
+Hostel Rules:
+Hostel admission opens on 1 July 2026. The hostel fee is Rs. 55,000 per year including mess charges. Hostel residents must return to the hostel by 9:30 PM every day. Visitors are allowed only on Sundays between 10 AM and 5 PM. Ragging in any form is strictly prohibited and will lead to immediate expulsion.
+
+Examinations:
+The semester examinations begin on 10 November 2026. Hall tickets will be issued from 3 November 2026 at the examination cell. Students must carry their college ID card and hall ticket to every examination. The minimum attendance required to write the examinations is 75 percent.
+
+Library Rules:
+The central library is open from 8 AM to 8 PM on all working days. Each student may borrow up to 3 books at a time for 14 days. A fine of Rs. 2 per day is charged for overdue books. Reference books and journals cannot be taken outside the library.
+
+Scholarships:
+Merit scholarships are awarded to students scoring above 85 percent in the previous semester. Scholarship applications close on 30 September 2026. Students must submit their mark sheet and income certificate with the application.`;
+
+const $ = id => document.getElementById(id);
+const STOP = new Set("what is the a an and or of to in on for with how when where who which are was were do does did can i you your my me it this that from at by be will would should please tell give".split(" "));
+let chunks = [];
+
+function words(text){ return text.trim().split(/\s+/).filter(Boolean); }
+function params(){ return {size:+$("chunkSize").value, overlap:+$("overlap").value, k:+$("topK").value, temp:+$("temp").value}; }
+
+function chunkDocument(){
+  const text = $("doc").value.trim();
+  const {size, overlap} = params();
+  chunks = [];
+  if(!text){ $("chunkStat").textContent = "0 chunks created"; return; }
+  const w = words(text);
+  const step = Math.max(10, size - Math.min(overlap, size - 10));
+  for(let i=0;i<w.length;i+=step){
+    chunks.push(w.slice(i, i+size).join(" "));
+    if(i+size >= w.length) break;
+  }
+  $("chunkStat").textContent = chunks.length + (chunks.length===1 ? " chunk created" : " chunks created");
+}
+
+function tokens(text){
+  return text.toLowerCase().replace(/[^a-z0-9%.\s]/g," ").split(/\s+/).filter(t=>t && !STOP.has(t) && t.length>1);
+}
+function scoreChunk(qTokens, chunk){
+  const cTokens = tokens(chunk);
+  const freq = {}; cTokens.forEach(t=>freq[t]=(freq[t]||0)+1);
+  let score = 0, matched = 0;
+  qTokens.forEach(t=>{ if(freq[t]){ score += 1 + Math.log(freq[t]); matched++; } });
+  return {score, matched};
+}
+function sentences(text){
+  const safe = text.replace(/\s+/g," ").replace(/\b(Rs|Mr|Mrs|Ms|Dr|No|St)\./g,"$1").replace(/(\d)\.(\d)/g,"$1·$2");
+  return (safe.match(/[^.!?]+[.!?]+/g) || [safe]).map(s=>s.replace(/(\d)·(\d)/g,"$1.$2"));
+}
+function pickSentences(qTokens, topChunks, temp){
+  const scored = [];
+  topChunks.forEach((c,ci)=>{
+    sentences(c.text).forEach(s=>{
+      const st = tokens(s); let sc=0; qTokens.forEach(t=>{ if(st.includes(t)) sc++; });
+      if(sc>0) scored.push({s:s.trim(), sc, ci});
+    });
+  });
+  scored.sort((a,b)=>b.sc-a.sc || a.ci-b.ci);
+  const limit = temp <= 0.3 ? 2 : (temp <= 0.7 ? 3 : 4);
+  const seen = new Set(); const out=[];
+  for(const x of scored){ const key=x.s.toLowerCase(); if(!seen.has(key)){ seen.add(key); out.push(x.s);} if(out.length>=limit) break; }
+  return out;
+}
+
+function ask(){
+  chunkDocument();
+  const q = $("q").value.trim();
+  const ans = $("answer"), src = $("sources");
+  if(!$("doc").value.trim()){ ans.className="answer warn"; ans.textContent="Please add a document first — paste text or click “Load sample document”."; src.innerHTML=""; return; }
+  if(!q){ ans.className="answer warn"; ans.textContent="Please type a question first."; return; }
+  const qTokens = [...new Set(tokens(q))];
+  const {k, temp} = params();
+  const ranked = chunks.map((text,i)=>({text,i,...scoreChunk(qTokens,text)}))
+    .filter(c=>c.matched>0).sort((a,b)=>b.score-a.score).slice(0,k);
+  const best = ranked[0];
+  const coverage = best ? best.matched / Math.max(1,qTokens.length) : 0;
+  if(!best || coverage < 0.34){
+    ans.className="answer warn";
+    ans.textContent="This document does not mention that.";
+    src.innerHTML="<p class='small'>No chunk in this document answers that question, so CampusRAG Tutor does not guess.</p>";
+    return;
+  }
+  const picked = pickSentences(qTokens, ranked, temp);
+  ans.className="answer";
+  ans.textContent = picked.length ? picked.join(" ") : ranked[0].text;
+  src.innerHTML = ranked.map((c,idx)=>`<div class="source"><b>[${idx+1}]</b> ${c.text.replace(/</g,"&lt;")}</div>`).join("");
+}
+
+$("sampleBtn").addEventListener("click",()=>{ $("doc").value=SAMPLE; chunkDocument(); $("answer").className="answer"; $("answer").textContent="Sample document loaded. Now ask a question — try the CSE fee question."; });
+$("doc").addEventListener("input", chunkDocument);
+$("askBtn").addEventListener("click", ask);
+$("q").addEventListener("keydown", e=>{ if(e.key==="Enter") ask(); });
+$("feeBtn").addEventListener("click",()=>{ if(!$("doc").value.trim()){ $("doc").value=SAMPLE; chunkDocument(); } $("q").value="What is the CSE tuition fee and the last date to pay?"; ask(); });
+$("noBtn").addEventListener("click",()=>{ if(!$("doc").value.trim()){ $("doc").value=SAMPLE; chunkDocument(); } $("q").value="What is the college bus route to the airport?"; ask(); });
+["chunkSize","overlap","topK","temp"].forEach(id=>$(id).addEventListener("input",()=>{
+  $("csOut").textContent=$("chunkSize").value; $("ovOut").textContent=$("overlap").value;
+  $("kOut").textContent=$("topK").value; $("tOut").textContent=(+$("temp").value).toFixed(1);
+  chunkDocument();
+}));
+$("file").addEventListener("change", async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    if(f.name.toLowerCase().endsWith(".pdf")){
+      if(window.pdfjsLib){
+        pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        const buf = await f.arrayBuffer(); const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+        let text=""; for(let p=1;p<=pdf.numPages;p++){ const page=await pdf.getPage(p); const tc=await page.getTextContent(); text += tc.items.map(i=>i.str).join(" ")+"\n"; }
+        $("doc").value=text; $("fileMsg").textContent="PDF loaded: "+f.name;
+      } else { $("fileMsg").textContent="PDF reader could not load — please paste the text instead."; return; }
+    } else { $("doc").value = await f.text(); $("fileMsg").textContent="File loaded: "+f.name; }
+    chunkDocument();
+  }catch(err){ $("fileMsg").textContent="Could not read that file — please paste the text instead."; }
+});
+chunkDocument();
+</script>
+</body>
+</html>
