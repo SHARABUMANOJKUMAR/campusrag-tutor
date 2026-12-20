@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="CampusRAG Tutor — Ask your college documents. Get answers with sources.">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0b1026"/><stop offset=".45" stop-color="#1b2a6b"/>
+    <stop offset=".75" stop-color="#5b2a86"/><stop offset="1" stop-color="#0e7c86"/>
+  </linearGradient>
+  <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe7ff"/>
+  </linearGradient>
+  <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#7dd3fc"/><stop offset=".5" stop-color="#c4b5fd"/><stop offset="1" stop-color="#5eead4"/>
+  </linearGradient>
+  <radialGradient id="orb1" cx=".35" cy=".3" r=".9">
+    <stop offset="0" stop-color="#a5f3fc" stop-opacity=".95"/><stop offset="1" stop-color="#0891b2" stop-opacity=".15"/>
+  </radialGradient>
+  <radialGradient id="orb2" cx=".35" cy=".3" r=".9">
+    <stop offset="0" stop-color="#fbcfe8" stop-opacity=".95"/><stop offset="1" stop-color="#db2777" stop-opacity=".15"/>
+  </radialGradient>
+  <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+    <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity=".45"/>
+  </filter>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="18" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<rect width="1200" height="420" fill="url(#bg)"/>
+<circle cx="1050" cy="60" r="150" fill="#22d3ee" opacity=".14" filter="url(#glow)"/>
+<circle cx="120" cy="380" r="130" fill="#a855f7" opacity=".16" filter="url(#glow)"/>
+<g opacity=".5" stroke="#93c5fd" stroke-width="1">
+  <path d="M0 330 Q 300 290 600 330 T 1200 330" fill="none"/>
+  <path d="M0 360 Q 300 320 600 360 T 1200 360" fill="none" opacity=".6"/>
+</g>
+<!-- orbit system -->
+<g transform="translate(905,205)">
+  <circle r="150" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="6 10" opacity=".65">
+    <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="26s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="105" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-dasharray="4 8" opacity=".7">
+    <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="18s" repeatCount="indefinite"/>
+  </circle>
+  <g>
+    <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite"/>
+    <circle cx="150" cy="0" r="13" fill="url(#orb1)" filter="url(#glow)"/>
+    <circle cx="-150" cy="0" r="9" fill="url(#orb2)" filter="url(#glow)"/>
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="11s" repeatCount="indefinite"/>
+    <circle cx="105" cy="0" r="10" fill="#fde68a" filter="url(#glow)"/>
+  </g>
+  <!-- document card -->
+  <g filter="url(#soft)">
+    <animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="4.5s" repeatCount="indefinite"/>
+    <rect x="-78" y="-98" width="156" height="196" rx="16" fill="url(#card)"/>
+    <rect x="-78" y="-98" width="156" height="34" rx="16" fill="#2563eb"/>
+    <circle cx="-52" cy="-81" r="6" fill="#f87171"/><circle cx="-32" cy="-81" r="6" fill="#fbbf24"/><circle cx="-12" cy="-81" r="6" fill="#34d399"/>
+    <rect x="-56" y="-46" width="112" height="10" rx="5" fill="#94a3b8"/>
+    <rect x="-56" y="-26" width="86" height="10" rx="5" fill="#cbd5e1"/>
+    <rect x="-56" y="-6" width="112" height="10" rx="5" fill="#fbbf24"/>
+    <rect x="-56" y="14" width="70" height="10" rx="5" fill="#cbd5e1"/>
+    <rect x="-56" y="34" width="96" height="10" rx="5" fill="#5eead4"/>
+    <rect x="-66" y="56" width="132" height="28" rx="14" fill="#1e3a8a"/>
+    <text x="0" y="75" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff" font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif">Answer + Sources</text>
+  </g>
+  <!-- magnifier -->
+  <g filter="url(#soft)">
+    <animateTransform attributeName="transform" type="translate" values="92 100;84 90;92 100" dur="4.5s" repeatCount="indefinite"/>
+    <circle r="25" fill="#ffffff" fill-opacity=".18" stroke="#fde68a" stroke-width="6"/>
+    <line x1="21" y1="21" x2="46" y2="46" stroke="#fde68a" stroke-width="9" stroke-linecap="round"/>
+  </g>
+</g>
+<!-- floating chips -->
+<g font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-weight="700">
+  <g filter="url(#soft)"><animateTransform attributeName="transform" type="translate" values="0 0;0 -9;0 0" dur="3.8s" repeatCount="indefinite"/>
+    <rect x="700" y="52" width="168" height="40" rx="20" fill="#0ea5e9"/><text x="784" y="78" text-anchor="middle" font-size="19" fill="#fff">Fee deadlines</text></g>
+  <g filter="url(#soft)"><animateTransform attributeName="transform" type="translate" values="0 0;0 9;0 0" dur="4.2s" repeatCount="indefinite"/>
+    <rect x="1004" y="318" width="164" height="40" rx="20" fill="#db2777"/><text x="1086" y="344" text-anchor="middle" font-size="19" fill="#fff">Sources [1][2]</text></g>
+</g>
+<!-- text -->
+<text x="70" y="128" font-size="30" font-weight="700" fill="#5eead4" font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" letter-spacing="3">CAMPUSRAG TUTOR</text>
+<text x="66" y="205" font-size="66" font-weight="800" fill="url(#title)" font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif">Ask your college</text>
+<text x="66" y="278" font-size="66" font-weight="800" fill="url(#title)" font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif">documents.</text>
+<text x="70" y="332" font-size="30" fill="#e2e8f0" font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif">Get answers&#160;<tspan font-weight="700" fill="#fde68a">with sources</tspan>&#160;— in seconds.</text>
+<g font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="22" fill="#a5f3fc">
+  <text x="70" y="378" opacity="0">Fee circulars<animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.08;.3;.38;1" dur="9s" repeatCount="indefinite"/></text>
+  <text x="70" y="378" opacity="0">Exam timetables<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.33;.41;.63;.71;1" dur="9s" repeatCount="indefinite"/></text>
+  <text x="70" y="378" opacity="0">Hostel rules<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.66;.74;.95;1" dur="9s" repeatCount="indefinite"/></text>
+</g>
+</svg>
