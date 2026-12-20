@@ -25,11 +25,11 @@ function transporter() {
   });
 }
 
-async function sendEmail(to, subject, html) {
+async function sendEmail(to, subject, html, text) {
   if (!to) return;
   await transporter().sendMail({
     from: `"CampusRAG Tutor" <${SMTP_USER.value()}>`,
-    to, subject, html
+    to, subject, html, text: text || undefined
   });
 }
 
@@ -64,7 +64,7 @@ exports.onUserCreated = onDocumentCreated(
     const user = event.data.data();
     if (!user.email) return;
     const mail = templates.welcomeEmail(user.name || "Student");
-    await sendEmail(user.email, mail.subject, mail.html);
+    await sendEmail(user.email, mail.subject, mail.html, mail.text);
   }
 );
 
@@ -75,7 +75,7 @@ exports.onDocumentSaved = onDocumentCreated(
     const doc = event.data.data();
     const to = await emailForOwner(doc.ownerId);
     const mail = templates.summaryEmail(doc);
-    if (to) await sendEmail(to, mail.subject, mail.html);
+    if (to) await sendEmail(to, mail.subject, mail.html, mail.text);
     await pushToOwner(doc.ownerId, "📄 Document summary ready",
       `${doc.title}: ${(doc.deadlines || []).length} deadlines found.`, "doc-summary");
   }
@@ -95,7 +95,7 @@ exports.onMailQueued = onDocumentCreated(
       amounts: String(p.amounts || "").split(",").map((s) => s.trim()).filter(Boolean)
     });
     else mail = templates.reminderEmail({ label: p.label || "Deadline", dateLabel: p.date_label || "", docTitle: p.doc_title }, Number(p.days_left || 1));
-    await sendEmail(item.to, mail.subject, mail.html);
+    await sendEmail(item.to, mail.subject, mail.html, mail.text);
     await event.data.ref.update({ status: "sent", sentAt: admin.firestore.FieldValue.serverTimestamp() });
   }
 );
@@ -122,15 +122,15 @@ exports.dailyDeadlineReminders = onSchedule(
       const to = await emailForOwner(ownerId);
       for (const item of items) {
         const mail = templates.reminderEmail(item, item.daysLeft);
-        if (to) await sendEmail(to, mail.subject, mail.html);
-        await pushToOwner(ownerId, "⏰ Deadline " + (item.daysLeft === 0 ? "today" : "in " + item.daysLeft + " day(s)"),
+        if (to) await sendEmail(to, mail.subject, mail.html, mail.text);
+        await pushToOwner(ownerId, "⏰ Deadline " + (item.daysLeft === 0 ? "today" : "in " + item.daysLeft + (item.daysLeft === 1 ? " day" : " days")),
           `${item.label} ${item.dateLabel}`, "deadline-" + item.label);
       }
       // Daily digest for opted-in users
       const userSnap = await db.collection("users").doc(ownerId).get();
       if (to && userSnap.exists && userSnap.data().digestOptIn) {
         const digest = templates.digestEmail(items);
-        await sendEmail(to, digest.subject, digest.html);
+        await sendEmail(to, digest.subject, digest.html, digest.text);
       }
     }
   }
