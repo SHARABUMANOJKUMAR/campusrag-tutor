@@ -113,6 +113,18 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
 table.cmp th,table.cmp td{border:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}
 table.cmp th{background:#eef2ff}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#101a33;color:#fff;padding:12px 20px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:92vw;text-align:center}
+.db-status{display:inline-block;padding:8px 14px;border-radius:999px;font-weight:800;font-size:13px;border:1px solid}
+.db-status.on{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}
+.db-status.off{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+.lib-list{display:flex;flex-direction:column;gap:10px;margin-top:12px;max-height:420px;overflow:auto}
+.lib-item{border:1px solid var(--line);border-radius:14px;padding:13px 15px;background:#fbfcff;text-align:left;width:100%;cursor:pointer;font:inherit}
+.lib-item:hover{border-color:var(--brand2)}
+.lib-item .lt{font-weight:900;font-size:15px}
+.lib-item .lm{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+.lib-item .la{font-size:13px;color:var(--ink);margin-top:6px;line-height:1.55}
+.conf-tag{display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:900;margin-left:6px}
+.recent-q{font-size:13px;line-height:1.6;padding:8px 0;border-bottom:1px dashed var(--line)}
+.recent-q:last-child{border-bottom:0}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .mic-on{background:#dc2626!important;color:#fff!important}
 #printCard{display:none}
@@ -148,7 +160,7 @@ table.cmp th{background:#eef2ff}
 <body>
 <header><div class="wrap header-in">
   <div class="logo"><img class="logo-img" src="assets/logo.svg" alt="CampusRAG Tutor logo" width="46" height="46">CampusRAG Tutor</div>
-  <nav class="nav"><a href="#demo">Live Demo</a><a href="#smart">Smart Alerts</a><a href="#playground">Playground</a><a href="#who">Who it helps</a></nav>
+  <nav class="nav"><a href="#demo">Live Demo</a><a href="#smart">Smart Alerts</a><a href="#playground">Playground</a><a href="#library">Library</a><a href="#who">Who it helps</a><button class="btn btn-primary btn-small" id="authBtn" type="button" style="margin-left:14px">Sign in with Google</button></nav>
 </div></header>
 
 <div class="hero"><div class="wrap">
@@ -279,11 +291,59 @@ table.cmp th{background:#eef2ff}
   </div>
 </div></section>
 
+<section id="library"><div class="wrap reveal">
+  <h2>Community &amp; My Library</h2>
+  <p class="sub">CampusRAG Tutor is a full-stack product: <b>Firebase</b> (Firestore database, Google sign-in, Cloud Messaging push, Cloud Functions email automation) stores your documents, questions and community statistics — with a Vercel API + local fallback so guest mode always works.</p>
+  <div class="row" style="margin:0 0 14px"><span class="db-status off" id="dbStatus">Checking backend…</span><span class="small" id="authState">Guest mode</span></div>
+  <div class="card" style="margin-bottom:18px">
+    <h3>🔔 Deadline alerts &amp; email automation</h3>
+    <p class="sub">Get browser/push notifications and emails before fee &amp; exam deadlines (7 days and 1 day before), plus a document summary email whenever you add a document.</p>
+    <div class="row">
+      <button class="btn btn-primary btn-small" id="notifyBtn" type="button">🔔 Enable deadline alerts</button>
+      <label style="margin:0;font-size:14px"><input type="checkbox" id="digestOpt"> Daily digest (8 AM)</label>
+      <span class="small" id="notifyState"></span>
+    </div>
+    <div class="row">
+      <input type="text" id="emailInput" placeholder="Your email for deadline reminders (guests)" style="max-width:340px" autocomplete="email">
+      <button class="btn btn-ghost btn-small" id="emailSaveBtn" type="button">Save email</button>
+      <span class="small">Signed-in users get emails automatically. Guests can add an email here.</span>
+    </div>
+  </div>
+  <div class="stats" style="margin:0 0 18px">
+    <div class="stat-card"><div class="n" id="cDocs">—</div><div class="l">Community documents</div></div>
+    <div class="stat-card"><div class="n" id="cQs">—</div><div class="l">Community questions</div></div>
+    <div class="stat-card"><div class="n" id="cConf">—</div><div class="l">Avg. answer confidence</div></div>
+    <div class="stat-card"><div class="n" id="cAnswered">—</div><div class="l">Answers with sources</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>📚 Document Library</h3>
+      <p class="sub">Documents you add are saved to the database automatically. Tap one to reload it into the demo.</p>
+      <div class="row"><button class="btn btn-primary btn-small" id="saveDocBtn" type="button">💾 Save current document</button><button class="btn btn-ghost btn-small" id="refreshLibBtn" type="button">↻ Refresh</button></div>
+      <div class="lib-list" id="docLibrary"><p class="small">Loading your saved documents…</p></div>
+    </div>
+    <div class="card">
+      <h3>🕘 My History</h3>
+      <p class="sub">Your past questions and cited answers, stored in the database. Tap any item to view it again.</p>
+      <div class="lib-list" id="historyList"><p class="small">Ask a question and it will be saved here.</p></div>
+      <label style="margin-top:16px">🌍 Recent community questions</label>
+      <div id="recentList"><p class="small">Loading…</p></div>
+    </div>
+  </div>
+</div></section>
+
 <footer><img src="assets/logo.svg" alt="CampusRAG Tutor logo" width="34" height="34" style="vertical-align:middle;border-radius:9px;margin-right:8px">Built by Sharabu Manoj Kumar · KaizenQ · Shaivika Groups</footer>
 <div class="toast" id="toast"></div>
 <div id="printCard"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="firebase-config.js"></script>
+<script src="firebase-app.js"></script>
 <script>
 const SAMPLE = `ABC College of Engineering, Kadapa — Official Student Notice 2027-28
 Circular No. ABC/ADM/2027/14 · Issued by the Principal's Office
@@ -508,6 +568,8 @@ function analyzeDocument(){
     ? qs.map(q=>`<button type="button" data-q="${esc(q)}">💡 ${esc(q)}</button>`).join("")
     : '<span class="small">No suggested questions for this document.</span>';
   $("suggestions").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ $("q").value = b.dataset.q; ask(); }));
+  scheduleBackendSave();
+  if(window.FirebaseApp){ FirebaseApp.Notify.deadlineAlerts(alerts); FirebaseApp.Notify.dailyDigest(alerts); }
 }
 
 /* ---------- Telugu translation (phrase mapping, sources stay original) ---------- */
@@ -634,8 +696,8 @@ function ask(){
   const best = ranked[0];
   const coverage = best ? best.matched.length / Math.max(1,qTokens.length) : 0;
   if(!best || coverage < 0.34){
-    lastResult = {noAnswer:true, q, qTokens};
-    renderAnswer(); return;
+    lastResult = {noAnswer:true, q, qTokens, ms:performance.now()-t0};
+    renderAnswer(); logAskToBackend(); return;
   }
   const picked = pickSentences(qTokens, ranked, temp);
   const answerText = picked.length ? picked.join(" ") : ranked[0].text;
@@ -644,12 +706,13 @@ function ask(){
   const confLabel = confidence >= 75 ? "High" : (confidence >= 55 ? "Medium" : "Low — check sources");
   const matchedKw = [...new Set(ranked.flatMap(c=>c.matched))];
   const why = `Matched ${best.matched.length} of ${qTokens.length} question words in Chunk ${best.i+1} (score ${best.score.toFixed(2)}). Top-${ranked.length} chunks were retrieved and the answer uses only their sentences.`;
-  lastResult = {noAnswer:false, q, qTokens, ranked, answerText, confidence, confLabel, matchedKw, why};
   const ms = performance.now() - t0;
+  lastResult = {noAnswer:false, q, qTokens, ranked, answerText, confidence, confLabel, matchedKw, why, ms};
   stats.qs++; stats.totalMs += ms;
   $("statQs").textContent = stats.qs;
   $("statTime").textContent = Math.round(stats.totalMs/stats.qs) + " ms";
   renderAnswer();
+  logAskToBackend();
 }
 
 /* ---------- Share / copy / print ---------- */
@@ -737,7 +800,322 @@ if("IntersectionObserver" in window){
 } else {
   document.querySelectorAll(".reveal").forEach(el=>el.classList.add("show"));
 }
+/* ---------- Backend + Database (Vercel Serverless API + Vercel Blob DB) ---------- */
+const Backend = (() => {
+  let clientId = "";
+  try {
+    clientId = localStorage.getItem("campusrag_client_id") || "";
+    if(!clientId){
+      clientId = (crypto.randomUUID ? crypto.randomUUID() : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2,10)).replace(/[^a-zA-Z0-9_-]/g,"");
+      localStorage.setItem("campusrag_client_id", clientId);
+    }
+  } catch(e){ clientId = "anon" + Math.random().toString(36).slice(2,10); }
+  return { clientId, online:false, savedHash:"", documentId:null, saveTimer:null, statsTimer:null };
+})();
+
+function lsGet(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
+function lsSet(key, value){ try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){} }
+
+async function apiFetch(path, options){
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), 9000);
+  try{
+    const res = await fetch(path, Object.assign({signal:ctrl.signal, headers:{"Content-Type":"application/json"}}, options||{}));
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok || data.ok === false) throw new Error(data.error || ("HTTP " + res.status));
+    return data;
+  } finally { clearTimeout(timer); }
+}
+
+function setDbStatus(online, note){
+  Backend.online = online;
+  const el = $("dbStatus"); if(!el) return;
+  el.className = "db-status " + (online ? "on" : "off");
+  el.textContent = online
+    ? (note === "firebase" ? "🟢 Firebase connected · Firestore live" : "🟢 Backend connected · Database live")
+    : "🟡 Local mode · " + (note || "backend unreachable, data saved on this device");
+}
+
+function docTitle(text){
+  const line = text.split("\n").map(l=>l.trim()).find(Boolean) || "Untitled document";
+  return line.slice(0, 80);
+}
+
+function saveLocalDoc(record){
+  const docs = lsGet("campusrag_docs", []).filter(d=>d.hash !== record.hash);
+  docs.unshift(record);
+  lsSet("campusrag_docs", docs.slice(0, 20));
+}
+function saveLocalHistory(item){
+  const hist = lsGet("campusrag_history", []);
+  hist.unshift(item);
+  lsSet("campusrag_history", hist.slice(0, 50));
+}
+
+function scheduleBackendSave(){
+  const text = $("doc").value.trim();
+  if(text.length < 20) return;
+  const h = hash(text);
+  if(h === Backend.savedHash) return;
+  clearTimeout(Backend.saveTimer);
+  Backend.saveTimer = setTimeout(()=>saveDocumentToBackend(false), 1500);
+}
+
+async function saveDocumentToBackend(manual){
+  const text = $("doc").value.trim();
+  if(text.length < 20){ if(manual) toast("Add a document first"); return; }
+  const h = hash(text);
+  const type = detectType(text).primary.replace(/^\S+\s/, "");
+  const local = { id:"local-"+h, hash:h, title:docTitle(text), type, chunkCount:chunks.length, text, createdAt:new Date().toISOString() };
+  saveLocalDoc(local);
+  renderLibrary(lsGet("campusrag_docs", []));
+  if(h === Backend.savedHash && !manual) return;
+  // Firebase (primary database) — falls through to the Vercel API if unavailable.
+  if(window.FirebaseApp && FirebaseApp.isReady()){
+    try{
+      const alerts = deadlineAlerts(text);
+      const fid = await FirebaseApp.saveDocument({
+        title:local.title, type, text, chunks:chunks.slice(0,200),
+        chunkCount:chunks.length, alerts, amounts:extractAmounts(text)
+      });
+      if(fid){
+        Backend.savedHash = h; Backend.documentId = fid;
+        setDbStatus(true, "firebase");
+        FirebaseApp.Mailer.documentSummary({title:local.title, type, alerts, amounts:extractAmounts(text), chunkCount:chunks.length});
+        if(manual) toast("💾 Document saved to Firebase");
+        loadLibrary(); scheduleStatsRefresh();
+        return;
+      }
+    } catch(e){ /* fall through to Vercel API */ }
+  }
+  try{
+    const data = await apiFetch("/api/documents", {method:"POST", body:JSON.stringify({
+      clientId:Backend.clientId, title:local.title, type, chunkCount:chunks.length,
+      text, chunks:chunks.slice(0,200)
+    })});
+    Backend.savedHash = h; Backend.documentId = data.id;
+    setDbStatus(true);
+    if(manual) toast("💾 Document saved to database");
+    loadLibrary(); scheduleStatsRefresh();
+  } catch(e){
+    setDbStatus(false);
+    if(manual) toast("Saved on this device (backend offline)");
+  }
+}
+
+async function logAskToBackend(){
+  if(!lastResult) return;
+  const item = {
+    id:"local-"+Date.now().toString(36),
+    question:lastResult.q,
+    answer:lastResult.noAnswer ? "This document does not mention that." : lastResult.answerText,
+    confidence:lastResult.noAnswer ? 0 : lastResult.confidence,
+    noAnswer:lastResult.noAnswer,
+    language:lang,
+    sourcesCount:lastResult.noAnswer ? 0 : lastResult.ranked.length,
+    createdAt:new Date().toISOString()
+  };
+  saveLocalHistory(item);
+  renderHistory(lsGet("campusrag_history", []));
+  if(window.FirebaseApp) FirebaseApp.Notify.answerReady(item.question, lastResult.ms || 0);
+  // Firebase (primary database) — falls through to the Vercel API if unavailable.
+  if(window.FirebaseApp && FirebaseApp.isReady()){
+    try{
+      await saveDocumentToBackend(false);
+      const fid = await FirebaseApp.logQuestion({
+        documentId:Backend.documentId, question:item.question, answer:item.answer,
+        confidence:item.confidence, noAnswer:item.noAnswer, language:item.language, sourcesCount:item.sourcesCount
+      });
+      if(fid){ setDbStatus(true, "firebase"); loadHistory(); scheduleStatsRefresh(); return; }
+    } catch(e){ /* fall through to Vercel API */ }
+  }
+  try{
+    await saveDocumentToBackend(false);
+    await apiFetch("/api/ask", {method:"POST", body:JSON.stringify({
+      clientId:Backend.clientId, documentId:Backend.documentId,
+      question:item.question, answer:item.answer, confidence:item.confidence,
+      noAnswer:item.noAnswer, language:item.language, sourcesCount:item.sourcesCount
+    })});
+    setDbStatus(true);
+    loadHistory(); scheduleStatsRefresh();
+  } catch(e){ setDbStatus(false); }
+}
+
+function scheduleStatsRefresh(){
+  clearTimeout(Backend.statsTimer);
+  Backend.statsTimer = setTimeout(loadCommunityStats, 800);
+}
+
+async function loadCommunityStats(){
+  // Firebase (primary database) first.
+  if(window.FirebaseApp && FirebaseApp.isReady()){
+    try{
+      const s = await FirebaseApp.loadStats();
+      if(s){
+        setDbStatus(true, "firebase");
+        $("cDocs").textContent = s.totalDocuments;
+        $("cQs").textContent = s.totalQuestions;
+        $("cConf").textContent = s.avgConfidence ? s.avgConfidence + "%" : "—";
+        $("cAnswered").textContent = s.answeredCount;
+        $("recentList").innerHTML = (s.recentQuestions && s.recentQuestions.length)
+          ? s.recentQuestions.slice(0,6).map(r=>`<div class="recent-q">❓ ${esc(r.question)}${r.confidence?`<span class="conf-tag">${r.confidence}%</span>`:""}</div>`).join("")
+          : '<p class="small">No community questions yet — ask the first one!</p>';
+        return;
+      }
+    } catch(e){ /* fall through to Vercel API */ }
+  }
+  try{
+    const s = await apiFetch("/api/stats");
+    setDbStatus(true);
+    $("cDocs").textContent = s.totalDocuments;
+    $("cQs").textContent = s.totalQuestions;
+    $("cConf").textContent = s.avgConfidence ? s.avgConfidence + "%" : "—";
+    $("cAnswered").textContent = s.answeredCount;
+    $("recentList").innerHTML = (s.recentQuestions && s.recentQuestions.length)
+      ? s.recentQuestions.slice(0,6).map(r=>`<div class="recent-q">❓ ${esc(r.question)}${r.confidence?`<span class="conf-tag">${r.confidence}%</span>`:""}</div>`).join("")
+      : '<p class="small">No community questions yet — ask the first one!</p>';
+  } catch(e){
+    setDbStatus(false);
+    const docs = lsGet("campusrag_docs", []), hist = lsGet("campusrag_history", []);
+    const answered = hist.filter(h=>!h.noAnswer);
+    $("cDocs").textContent = docs.length;
+    $("cQs").textContent = hist.length;
+    $("cConf").textContent = answered.length ? Math.round(answered.reduce((a,h)=>a+h.confidence,0)/answered.length) + "%" : "—";
+    $("cAnswered").textContent = answered.length;
+    $("recentList").innerHTML = hist.length
+      ? hist.slice(0,6).map(r=>`<div class="recent-q">❓ ${esc(r.question)}${r.confidence?`<span class="conf-tag">${r.confidence}%</span>`:""}</div>`).join("")
+      : '<p class="small">Ask a question and it will appear here.</p>';
+  }
+}
+
+function fmtDate(iso){
+  try{ return new Date(iso).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit"}); }catch(e){ return ""; }
+}
+
+function renderLibrary(docs){
+  const box = $("docLibrary"); if(!box) return;
+  if(!docs || !docs.length){ box.innerHTML = '<p class="small">No saved documents yet. Load the sample or paste a document — it saves automatically.</p>'; return; }
+  box.innerHTML = docs.map((d,i)=>`<button type="button" class="lib-item" data-i="${i}">
+    <div class="lt">📄 ${esc(d.title)}</div>
+    <div class="lm">${esc(d.type||"Document")} · ${d.chunkCount||0} chunks · ${fmtDate(d.createdAt)} · Tap to reload</div>
+  </button>`).join("");
+  box.querySelectorAll(".lib-item").forEach(btn=>btn.addEventListener("click",()=>{
+    const d = docs[+btn.dataset.i]; if(!d) return;
+    $("doc").value = d.text || "";
+    Backend.savedHash = hash((d.text||"").trim()); Backend.documentId = d.id && !String(d.id).startsWith("local-") ? d.id : Backend.documentId;
+    analyzeDocument(); renderMap();
+    document.getElementById("demo").scrollIntoView({behavior:"smooth"});
+    toast("📄 Document reloaded: " + d.title);
+  }));
+}
+
+async function loadLibrary(){
+  if(window.FirebaseApp && FirebaseApp.isReady()){
+    try{
+      const remote = await FirebaseApp.loadDocuments();
+      if(remote){
+        setDbStatus(true, "firebase");
+        remote.forEach(d=>{ d.hash = hash((d.text||"").trim()); });
+        const localOnly = lsGet("campusrag_docs", []).filter(l=>!remote.some(r=>r.hash===l.hash));
+        renderLibrary([...remote, ...localOnly]);
+        return;
+      }
+    } catch(e){ /* fall through to Vercel API */ }
+  }
+  try{
+    const data = await apiFetch("/api/documents?clientId=" + encodeURIComponent(Backend.clientId));
+    setDbStatus(true);
+    const remote = data.documents || [];
+    remote.forEach(d=>{ d.hash = hash((d.text||"").trim()); });
+    const localOnly = lsGet("campusrag_docs", []).filter(l=>!remote.some(r=>r.hash===l.hash));
+    renderLibrary([...remote, ...localOnly]);
+  } catch(e){
+    setDbStatus(false);
+    renderLibrary(lsGet("campusrag_docs", []));
+  }
+}
+
+function renderHistory(items){
+  const box = $("historyList"); if(!box) return;
+  if(!items || !items.length){ box.innerHTML = '<p class="small">Ask a question and it will be saved here.</p>'; return; }
+  box.innerHTML = items.map((h,i)=>`<button type="button" class="lib-item" data-i="${i}">
+    <div class="lt">❓ ${esc(h.question)}${h.noAnswer?'<span class="conf-tag">no answer in doc</span>':`<span class="conf-tag">${h.confidence}% confidence</span>`}</div>
+    <div class="la">${esc((h.answer||"").slice(0,180))}${(h.answer||"").length>180?"…":""}</div>
+    <div class="lm">${fmtDate(h.createdAt)} · ${h.language==="te"?"Telugu":"English"} · Tap to view</div>
+  </button>`).join("");
+  box.querySelectorAll(".lib-item").forEach(btn=>btn.addEventListener("click",()=>{
+    const h = items[+btn.dataset.i]; if(!h) return;
+    $("q").value = h.question;
+    const ans = $("answer");
+    ans.className = "answer" + (h.noAnswer ? " warn" : "");
+    ans.innerHTML = "<b>From your history:</b> " + esc(h.noAnswer ? "This document does not mention that." : h.answer) +
+      (h.noAnswer ? "" : `<br><span class="small">Confidence ${h.confidence}% · Asked ${fmtDate(h.createdAt)}. Ask again to see live sources.</span>`);
+    document.getElementById("demo").scrollIntoView({behavior:"smooth"});
+  }));
+}
+
+async function loadHistory(){
+  if(window.FirebaseApp && FirebaseApp.isReady()){
+    try{
+      const items = await FirebaseApp.loadHistory();
+      if(items){ setDbStatus(true, "firebase"); renderHistory(items.length ? items : lsGet("campusrag_history", [])); return; }
+    } catch(e){ /* fall through to Vercel API */ }
+  }
+  try{
+    const data = await apiFetch("/api/history?clientId=" + encodeURIComponent(Backend.clientId));
+    setDbStatus(true);
+    renderHistory(data.items && data.items.length ? data.items : lsGet("campusrag_history", []));
+  } catch(e){
+    setDbStatus(false);
+    renderHistory(lsGet("campusrag_history", []));
+  }
+}
+
+$("saveDocBtn").addEventListener("click", ()=>saveDocumentToBackend(true));
+$("refreshLibBtn").addEventListener("click", ()=>{ loadLibrary(); loadHistory(); loadCommunityStats(); toast("↻ Library refreshed"); });
+
+/* ---------- Notifications & email controls ---------- */
+function refreshNotifyState(){
+  const el = $("notifyState"); if(!el) return;
+  const perm = window.FirebaseApp ? FirebaseApp.Notify.permission() : "unsupported";
+  el.textContent = perm === "granted" ? "✅ Alerts on — deadlines will notify you here and by push."
+    : perm === "denied" ? "⚠️ Notifications blocked in browser settings — email reminders still work."
+    : perm === "unsupported" ? "This browser does not support notifications — email reminders still work."
+    : "Tap Enable to get deadline alerts on this device.";
+  const dg = $("digestOpt"); if(dg) dg.checked = Boolean(lsGet("campusrag_digest_optin", false));
+  const em = $("emailInput"); if(em && !em.value) em.value = lsGet("campusrag_email", "") || "";
+}
+$("notifyBtn").addEventListener("click", async ()=>{
+  if(!window.FirebaseApp){ toast("Notifications unavailable"); return; }
+  const r = await FirebaseApp.enablePush();
+  refreshNotifyState();
+  if(r.ok){
+    toast(r.token ? "🔔 Push alerts enabled (Firebase Cloud Messaging)" : "🔔 Browser alerts enabled");
+    FirebaseApp.Notify.show("🎓 CampusRAG alerts on", "We will notify you 7 days and 1 day before your deadlines.", "welcome-alert");
+  } else {
+    toast("Notifications not enabled — email reminders still work");
+  }
+});
+$("digestOpt").addEventListener("change", e=>{
+  if(window.FirebaseApp) FirebaseApp.setDigestOptIn(e.target.checked);
+  toast(e.target.checked ? "✅ Daily digest on (8 AM)" : "Daily digest off");
+});
+$("emailSaveBtn").addEventListener("click", async ()=>{
+  const email = $("emailInput").value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast("Please enter a valid email"); return; }
+  if(window.FirebaseApp){
+    FirebaseApp.setEmail(email);
+    const sent = await FirebaseApp.Mailer.welcome("Student");
+    toast(sent ? "✅ Email saved — welcome email sent" : "✅ Email saved for deadline reminders");
+  } else { lsSet("campusrag_email", email); toast("✅ Email saved"); }
+});
+document.addEventListener("campusrag-auth", ()=>{ loadLibrary(); loadHistory(); loadCommunityStats(); refreshNotifyState(); });
+refreshNotifyState();
+
 analyzeDocument();
+loadCommunityStats();
+loadLibrary();
+loadHistory();
 </script>
 </body>
 </html>

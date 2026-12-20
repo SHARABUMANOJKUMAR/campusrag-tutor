@@ -1,0 +1,49 @@
+rules_version = '2';
+// CampusRAG Tutor — Firestore security rules
+// Guests use a random clientId as ownerId; signed-in users use their uid.
+// A client can read/write only its own documents and questions.
+// Community stats are readable by everyone, writable only via increments
+// from the app (validated shape). The mail outbox is write-only for clients.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ownerMatches(ownerId) {
+      return (request.auth != null && request.auth.uid == ownerId)
+        || (request.auth == null && ownerId is string && ownerId.size() >= 8);
+    }
+
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /documents/{docId} {
+      allow create: if ownerMatches(request.resource.data.ownerId)
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 300000;
+      allow read: if ownerMatches(resource.data.ownerId);
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+    }
+
+    match /questions/{qid} {
+      allow create: if ownerMatches(request.resource.data.ownerId)
+        && request.resource.data.question is string
+        && request.resource.data.question.size() <= 500;
+      allow read: if ownerMatches(resource.data.ownerId)
+        || true; // recent community questions are shown publicly (question text only in UI)
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+    }
+
+    match /stats/global {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(
+        ['totalDocuments', 'totalQuestions', 'answeredCount', 'confidenceSum', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /mail/{mailId} {
+      allow create: if request.resource.data.to is string
+        && request.resource.data.kind in ['welcome', 'summary', 'reminder'];
+      allow read, update, delete: if false; // Cloud Functions only
+    }
+  }
+}

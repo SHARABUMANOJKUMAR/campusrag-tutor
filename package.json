@@ -1,0 +1,1 @@
+{"dependencies":{"@vercel/blob":"^3.0.0"},"description":"CampusRAG Tutor — Ask your college documents. Get answers with sources. Full-stack: static frontend + Vercel Serverless API + Vercel Blob document database.","engines":{"node":">=20"},"name":"campusrag-tutor","private":true,"type":"module","version":"2.0.0"}

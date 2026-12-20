@@ -1,0 +1,1 @@
+{"firestore":{"indexes":"firestore.indexes.json","rules":"firestore.rules"},"functions":{"runtime":"nodejs20","source":"functions"},"hosting":{"ignore":["firebase.json","firestore.rules","firestore.indexes.json","functions/**","README*.md",".git/**"],"public":"."}}
