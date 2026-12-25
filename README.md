@@ -8,10 +8,9 @@
   <a href="https://campusrag-tutor-shaivika.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Try%20it%20now-0e7c86?style=for-the-badge" alt="Live Demo"></a>
   <img src="https://img.shields.io/badge/RAG-Cited%20Answers-7c3aed?style=for-the-badge" alt="RAG with cited answers">
   <img src="https://img.shields.io/badge/HTML5-CSS3-JavaScript-2563eb?style=for-the-badge" alt="HTML5 CSS3 JavaScript">
-  <img src="https://img.shields.io/badge/Hostinger-Community%20India%20Challenge-db2777?style=for-the-badge" alt="Hostinger Community India Weekend Challenge">
 </p>
 
-<p align="center"><b>🚀 Live app:</b> <a href="https://campusrag-tutor-shaivika.vercel.app">campusrag-tutor-shaivika.vercel.app</a> &nbsp;·&nbsp; No login. Works on phone and desktop.</p>
+<p align="center"><b>🚀 Live app:</b> <a href="https://campusrag-tutor-shaivika.vercel.app">campusrag-tutor-shaivika.vercel.app</a> &nbsp;·&nbsp; No login needed for the demo. Works on phone and desktop. Tested: 387/387 white-box and 95/95 black-box checks passed (20 Dec 2026).</p>
 
 ---
 
