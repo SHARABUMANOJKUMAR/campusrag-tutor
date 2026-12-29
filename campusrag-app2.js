@@ -14,8 +14,10 @@ function renderAnswer(){
       ? "<b>సమాధానం:</b> " + esc(translateTe(lastResult.answerText)) + "<br><span class='small'>మూల వాక్యాలు కింద ఇంగ్లీషులోనే ఉన్నాయి — సరిచూసుకోవచ్చు.</span>"
       : (lang === "hi"
         ? "<b>उत्तर:</b> " + esc(translateHi(lastResult.answerText)) + "<br><span class='small'>मूल स्रोत वाक्य नीचे अंग्रेज़ी में हैं — आप स्वयं जाँच सकते हैं।</span>"
-        : esc(lastResult.answerText));
-    src.innerHTML = lastResult.ranked.map((c,idx)=>`<div class="source" id="src-${idx}"><b>[${idx+1}]</b> <span class="doc-badge">${esc(c.doc || "Document")}</span>${c.page?`<span class="page-ref">p. ${c.page}</span>`:""} <span class="small">Chunk ${c.i+1}</span><br>${esc(c.text)}</div>`).join("");
+        : (lastResult.warning?`<span class="answer-warning">⚠️ ${esc(lastResult.warning)}</span><br>`:"") + esc(lastResult.answerText));
+    const conflictHtml = (lastResult.conflicts&&lastResult.conflicts.length)
+      ? `<div class="source source-warn" role="alert"><b>⚠️ Conflicting values found.</b> ${lastResult.conflicts.map(cf=>esc(cf.entries.map(e=>e.raw+" in “"+e.doc+"”"+(e.date?" ("+e.date+")":"")).join(" vs "))).join("; ")}. ${lastResult.conflicts.some(cf=>cf.latest)?"The answer follows the most recent dated document; the older value is shown here, not hidden.":"No issue date was found to rank them, so verify with the college office before paying."}</div>` : "";
+    src.innerHTML = conflictHtml + lastResult.ranked.map((c,idx)=>`<div class="source" id="src-${idx}"><b>[${idx+1}]</b> <span class="doc-badge">${esc(c.doc || "Document")}</span>${c.page?`<span class="page-ref">p. ${c.page}</span>`:""}${c.docDate?`<span class="page-ref">issued ${esc(c.docDate)}</span>`:""}${c.quality&&c.quality!=="high"?`<span class="page-ref">⚠️ ${esc(c.quality)} text quality</span>`:""}${c.tableRow?`<span class="page-ref">table row — check column</span>`:""} <span class="small">Chunk ${c.i+1}</span><br>${esc(c.text).replace(/\n/g,"<br>")}${c.preview?`<figure class="source-preview"><img src="${c.preview}" alt="Original page ${c.page||""} of ${esc(c.doc||"document")} — verify the quoted row here" loading="lazy"><figcaption>Original page ${c.page||""} — verify the amount/date in its row and column before paying.</figcaption></figure>`:""}</div>`).join("");
     $("confWrap").style.display = "block";
     setText("confPct", lastResult.confidence + "% · " + (lang==="te" ? (lastResult.confidence>=75?"ఎక్కువ":lastResult.confidence>=55?"మధ్యస్థం":"తక్కువ — మూలాలు చూడండి") : (lang==="hi" ? (lastResult.confidence>=75?"उच्च":lastResult.confidence>=55?"मध्यम":"कम — स्रोत देखें") : lastResult.confLabel)));
     requestAnimationFrame(()=>{ $("confFill").style.width = lastResult.confidence + "%"; });
@@ -76,7 +78,17 @@ function askCompute(){
     stats.docs++; stats.countedHash = stats.pendingHash; stats.lastHash = stats.pendingHash; setText("statDocs", stats.docs);
   }
   const {k, temp} = params();
-  const ranked = chunks.map((text,i)=>({text,i,doc:chunkDoc[i]||"Document",page:(typeof chunkPage!=="undefined"?chunkPage[i]:null),...scoreChunk(qTokens,text)}))
+  const sg = window.CampusSafeguards;
+  const allDates = allDocs().map(d=>docMetaFor(d).docDate).filter(Boolean);
+  const ranked = chunks.map((text,i)=>{
+      const meta = (typeof chunkMeta!=="undefined"&&chunkMeta[i])||{};
+      const base = scoreChunk(qTokens,text);
+      const boost = sg ? sg.freshnessBoost(meta.docDate, allDates) : 0;
+      return {text,i,doc:chunkDoc[i]||"Document",page:(typeof chunkPage!=="undefined"?chunkPage[i]:null),
+        docDate:meta.docDate||null,quality:meta.quality||"high",
+        preview:(meta.previews&&chunkPage[i])?meta.previews[chunkPage[i]]||null:null,
+        tableRow:sg?sg.isTableLine(text):false,...base,score:base.score+boost,freshnessBoost:boost};
+    })
     .filter(c=>c.matched.length>0).sort((a,b)=>b.score-a.score).slice(0,k);
   const best = ranked[0];
   const coverage = best ? best.matched.length / Math.max(1,qTokens.length) : 0;
@@ -84,15 +96,33 @@ function askCompute(){
     lastResult = {noAnswer:true, q, qTokens, ms:performance.now()-t0};
     renderAnswer(); logAskToBackend(); return;
   }
-  const picked = pickSentences(qTokens, ranked, temp);
+  const conflicts = sg ? sg.detectConflicts(ranked, qTokens) : [];
+  let picked = pickSentences(qTokens, ranked, temp);
+  // On a dated conflict, never present the superseded amount as the answer.
+  conflicts.forEach(cf=>{
+    if(cf.latest){
+      const stale = cf.entries.filter(e=>e!==cf.latest).map(e=>e.raw.replace(/\s+/g,""));
+      const kept = picked.filter(line=>!stale.some(raw=>line.replace(/\s+/g,"").includes(raw)));
+      if(kept.length) picked = kept;
+      if(!picked.some(line=>line.replace(/\s+/g,"").includes(cf.latest.raw.replace(/\s+/g,"")))) picked.unshift(cf.latest.line);
+    }
+  });
   const answerText = picked.length ? picked.join(" ") : ranked[0].text;
   const strength = Math.min(1, best.score / 3.2);
-  const confidence = Math.max(35, Math.min(98, Math.round((coverage*0.55 + strength*0.45) * 100)));
+  let confidence = Math.max(35, Math.min(98, Math.round((coverage*0.55 + strength*0.45) * 100)));
+  const lowQuality = ranked.some(c=>c.quality==="low"||c.quality==="unreadable");
+  const tableRisk = ranked.some(c=>c.tableRow);
+  if(lowQuality) confidence = Math.min(confidence, 64);
+  if(conflicts.length) confidence = Math.min(confidence, 72);
+  const warning = conflicts.length
+    ? "Two documents give different values for this — see the conflict note under Sources." + (conflicts.some(cf=>cf.latest)?" This answer follows the most recent dated document.":"")
+    : (lowQuality ? "This came from a low-text / possibly scanned PDF. Verify the amount and date on the original page preview under Sources."
+      : (tableRisk ? "This value came from a table row. Check its column on the original page preview under Sources." : ""));
   const confLabel = confidence >= 75 ? "High" : (confidence >= 55 ? "Medium" : "Low — check sources");
   const matchedKw = [...new Set(ranked.flatMap(c=>c.matched))];
   const why = `TF-IDF semantic match: ${best.matched.length} of ${qTokens.length} question words matched in Chunk ${best.i+1} of “${best.doc}” (score ${best.score.toFixed(2)}). Top-${ranked.length} chunks across ${allDocs().length} document(s) were retrieved; the answer uses only their sentences.`;
   const ms = performance.now() - t0;
-  lastResult = {noAnswer:false, q, qTokens, ranked, answerText, confidence, confLabel, matchedKw, why, ms};
+  lastResult = {noAnswer:false, q, qTokens, ranked, answerText, confidence, confLabel, matchedKw, why, ms, conflicts, warning};
   stats.qs++; stats.totalMs += ms;
   setText("statQs", stats.qs);
   setText("statTime", Math.round(stats.totalMs/Math.max(1,stats.qs)) + " ms");
@@ -237,7 +267,7 @@ function ask(){
 }
 /* ---------- Events ---------- */
 on("sampleBtn", "click",()=>{ $("doc").value=SAMPLE; analyzeDocument(); $("answer").className="answer"; $("answer").textContent="Sample document loaded. Smart alerts and suggested questions are ready — now ask a question."; renderMap(); });
-on("doc", "input", analyzeDocument);
+on("doc", "input", ()=>{ if(mainDocMeta && !$("doc").value.includes("[Page ")) mainDocMeta=null; analyzeDocument(); });
 on("askBtn", "click", ask);
 on("q", "keydown", e=>{ if(e.key==="Enter") ask(); });
 on("feeBtn", "click",()=>{ if(!$("doc").value.trim()){ $("doc").value=SAMPLE; analyzeDocument(); } $("q").value="What is the CSE tuition fee and the last date to pay?"; ask(); });
@@ -255,17 +285,22 @@ let sliderTimer = null;
 }));
 on("file", "change", async e=>{
   const f = e.target.files[0]; if(!f) return;
+  if(/\.(jpe?g|png|webp|heic)$/i.test(f.name) || (f.type||"").startsWith("image/")){
+    $("fileMsg").textContent="⚠️ Photo received, but CampusRAG does not run OCR yet, so it cannot read a photo honestly. Upload a text PDF, or paste the notice text — the answer will cite the exact lines.";
+    e.target.value=""; return;
+  }
   if(!/\.(txt|md|pdf)$/i.test(f.name)){ $("fileMsg").textContent="Please choose a .txt, .md or .pdf file — or paste the document text instead."; return; }
   try{
     if(f.name.toLowerCase().endsWith(".pdf")){
       try{ await loadPdfJs(); }catch(e){}
-      if(window.pdfjsLib){
-        const buf = await f.arrayBuffer(); const pdf = await pdfjsLib.getDocument({data:buf}).promise;
-        let text=""; for(let p=1;p<=pdf.numPages;p++){ const page=await pdf.getPage(p); const tc=await page.getTextContent(); text += "\n[Page "+p+"]\n" + tc.items.map(i=>i.str).join(" ")+"\n"; }
-        if(text.trim().length < 20){ $("fileMsg").textContent="PDF loaded but no readable text found (it may be a scanned PDF) — please paste the text instead."; return; }
-        $("doc").value=text; $("fileMsg").textContent="PDF loaded: "+f.name+" ("+pdf.numPages+" pages)";
+      if(window.pdfjsLib && window.CampusSafeguards){
+        const {text, meta} = await CampusSafeguards.extractPdf(f, pdfjsLib);
+        if(meta.quality==="unreadable"){ $("fileMsg").textContent="⚠️ "+meta.warning; e.target.value=""; return; }
+        mainDocMeta = meta;
+        $("doc").value=text;
+        $("fileMsg").textContent="PDF loaded: "+f.name+" ("+meta.pages+" pages)"+(meta.warning?" ⚠️ "+meta.warning:" Table rows and original page previews are kept with each source.");
       } else { $("fileMsg").textContent="PDF reader could not load — please paste the text instead."; return; }
-    } else { const t = await f.text(); if(t.trim().length < 5){ $("fileMsg").textContent="That file looks empty — please paste the document text instead."; return; } $("doc").value = t; $("fileMsg").textContent="File loaded: "+f.name; }
+    } else { const t = await f.text(); if(t.trim().length < 5){ $("fileMsg").textContent="That file looks empty — please paste the document text instead."; return; } mainDocMeta=null; $("doc").value = t; $("fileMsg").textContent="File loaded: "+f.name; }
     analyzeDocument(); renderMap();
   }catch(err){ $("fileMsg").textContent="Could not read that file — please paste the text instead."; }
 });
