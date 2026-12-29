@@ -147,27 +147,34 @@ function renderDocSlots(){
   box.innerHTML = extraDocs.map((d,i)=>`<div class="doc-slot"><span><span class="doc-badge ${i===0?"b2":"b3"}">Doc ${i+2}</span><span class="dn">${esc(d.name)}</span> <span class="small">· ${words(d.text).length} words</span></span><button class="btn btn-ghost btn-small" type="button" data-rm="${i}">✕ Remove</button></div>`).join("");
   box.querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{ extraDocs.splice(+b.dataset.rm,1); renderDocSlots(); analyzeDocument(); renderMap(); toast("Document removed"); }));
 }
-function addExtraDoc(name, text){
+function addExtraDoc(name, text, meta){
   if(window.SaaS && !SaaS.guardFeature("multiDoc","Multi-document ask")) return;
   if(extraDocs.length >= 2){ toast("Maximum 3 documents — remove one first"); return; }
   if(extraDocs.some(d=>d.name===name)){ toast("That document is already added"); return; }
-  extraDocs.push({name, text}); renderDocSlots(); analyzeDocument(); renderMap();
+  extraDocs.push({name, text, meta: meta||null}); renderDocSlots(); analyzeDocument(); renderMap();
   toast("✅ Added: " + name + " — now ask across all documents");
 }
 on("addExamBtn", "click", ()=>addExtraDoc("Exam Timetable — Nov 2027", EXAM_SAMPLE));
 on("addHostelBtn", "click", ()=>addExtraDoc("Hostel & Mess Rules 2027-28", HOSTEL_SAMPLE));
 on("file2", "change", async e=>{
   const f = e.target.files[0]; if(!f) return;
+  if(/\.(jpe?g|png|webp|heic)$/i.test(f.name) || (f.type||"").startsWith("image/")){
+    toast("Photo OCR is not available yet — upload a text PDF or paste the text"); e.target.value=""; return;
+  }
   if(!/\.(txt|md|pdf)$/i.test(f.name)){ toast("Please choose a .txt, .md or .pdf file"); e.target.value=""; return; }
   try{
-    let text = "";
+    let text = "", meta = null;
     if(f.name.toLowerCase().endsWith(".pdf")){
       try{ await loadPdfJs(); }catch(e){}
-      if(window.pdfjsLib){ const buf = await f.arrayBuffer(); const pdf = await pdfjsLib.getDocument({data:buf}).promise;
-        for(let p=1;p<=pdf.numPages;p++){ const page=await pdf.getPage(p); const tc=await page.getTextContent(); text += "\n[Page "+p+"]\n" + tc.items.map(i=>i.str).join(" ")+"\n"; } }
+      if(window.pdfjsLib && window.CampusSafeguards){
+        const out = await CampusSafeguards.extractPdf(f, pdfjsLib);
+        text = out.text; meta = out.meta;
+        if(meta.quality==="unreadable"){ toast("Scanned/image PDF: no readable text layer and no OCR yet — paste the text instead"); e.target.value=""; return; }
+        if(meta.warning) toast("⚠️ "+meta.warning);
+      }
     } else { text = await f.text(); }
     if(text.trim().length < 20){ toast("Could not read text from that file"); return; }
-    addExtraDoc(f.name.replace(/\.[^.]+$/,""), text);
+    addExtraDoc(f.name.replace(/\.[^.]+$/,""), text, meta);
   }catch(err){ toast("Could not read that file"); }
   e.target.value = "";
 });

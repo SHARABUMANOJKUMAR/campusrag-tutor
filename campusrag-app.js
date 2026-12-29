@@ -29,7 +29,7 @@ const STOP = new Set("what is the a an and or of to in on for with how when wher
 let chunks = [], lang = "en", lastResult = null;
 const stats = {docs:0, qs:0, totalMs:0, lastHash:""};
 const MONTHS = {january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11,jan:0,feb:1,mar:2,apr:3,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
-var extraDocs = []; var chunkDoc = []; var chunkPage = [];
+var extraDocs = []; var chunkDoc = []; var chunkPage = []; var chunkMeta = []; var mainDocMeta = null;
 let _pdfJsPromise = null;
 function loadPdfJs(){
   if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
@@ -46,7 +46,8 @@ The III Semester examinations begin on 10 November 2027. Data Structures examina
 const HOSTEL_SAMPLE = `ABC College Hostel and Mess Rules 2027-28
 The hostel mess fee is Rs. 32,000 per year. Mess timings are 7 AM to 9 AM for breakfast and 7 PM to 9 PM for dinner. Hostel room allotment closes on 25 July 2027. Students must pay the mess fee on or before 5 August 2027. A late fee of Rs. 200 per week applies to mess fee payments after the last date. Guests are not allowed inside hostel rooms.`;
 function mainDocName(){ const el=$("doc"); const t = el?el.value.trim():""; if(!t) return "Main document"; const first = t.split(/\n/)[0].trim(); return first.length > 42 ? first.slice(0,42)+"…" : (first || "Main document"); }
-function allDocs(){ const docs = []; const el=$("doc"); const main = el?el.value.trim():""; if(main) docs.push({name: mainDocName(), text: main}); extraDocs.forEach(d=>docs.push(d)); return docs; }
+function allDocs(){ const docs = []; const el=$("doc"); const main = el?el.value.trim():""; if(main) docs.push({name: mainDocName(), text: main, meta: mainDocMeta}); extraDocs.forEach(d=>docs.push(d)); return docs; }
+function docMetaFor(d){ const m=(d&&d.meta)||{}; const sg=window.CampusSafeguards; return Object.assign({},m,{docDate:m.docDate||(sg?sg.documentDate(d.text,d.name):null),quality:m.quality||"high",previews:m.previews||{}}); }
 function combinedText(){ return allDocs().map(d=>d.text).join("\n\n"); }
 
 function words(text){ return text.trim().split(/\s+/).filter(Boolean); }
@@ -57,7 +58,7 @@ function hash(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i
 function chunkDocument(){
   const docs = allDocs();
   const {size, overlap} = params();
-  chunks = []; chunkDoc = []; chunkPage = [];
+  chunks = []; chunkDoc = []; chunkPage = []; chunkMeta = [];
   if(!docs.length){ setText("chunkStat","No chunks yet"); setText("statChunks","0"); return; }
   const step = Math.max(10, size - Math.min(overlap, size - 10));
   docs.forEach(d=>{
@@ -65,9 +66,20 @@ function chunkDocument(){
     const segs = [];
     if(parts.length > 1){ if(parts[0].trim()) segs.push({page:null, text:parts[0]}); for(let j=1;j<parts.length;j+=2){ segs.push({page:+parts[j], text:parts[j+1]||""}); } }
     else segs.push({page:null, text:d.text});
+    const meta = docMetaFor(d);
     segs.forEach(seg=>{
-      const w = words(seg.text);
-      for(let i=0;i<w.length;i+=step){ chunks.push(w.slice(i, i+size).join(" ")); chunkDoc.push(d.name); chunkPage.push(seg.page); if(i+size >= w.length) break; }
+      // Pack whole lines first so a fee-table row is never split across
+      // chunks; only a single over-long line falls back to word windows.
+      const lines = seg.text.split(/\n+/).map(l=>l.trim()).filter(Boolean);
+      let buf = [], bufWords = 0;
+      const flush = ()=>{ if(buf.length){ chunks.push(buf.join("\n")); chunkDoc.push(d.name); chunkPage.push(seg.page); chunkMeta.push(meta); buf=[]; bufWords=0; } };
+      lines.forEach(line=>{
+        const lw = words(line).length;
+        if(lw > size){ flush(); const w=words(line); for(let i=0;i<w.length;i+=step){ chunks.push(w.slice(i,i+size).join(" ")); chunkDoc.push(d.name); chunkPage.push(seg.page); chunkMeta.push(meta); if(i+size>=w.length) break; } return; }
+        if(bufWords + lw > size && buf.length){ const last=buf[buf.length-1]; flush(); if(words(last).length<=overlap){ buf=[last]; bufWords=words(last).length; } }
+        buf.push(line); bufWords += lw;
+      });
+      flush();
     });
   });
   setText("chunkStat", chunks.length + (chunks.length===1 ? " chunk created" : " chunks created") + (docs.length>1 ? " · " + docs.length + " documents" : ""));
@@ -106,8 +118,16 @@ function scoreChunk(qTokens, chunk){
   return {score, matched};
 }
 function sentences(text){
-  const safe = text.replace(/\s+/g," ").replace(/\b(Rs|Mr|Mrs|Ms|Dr|No|St)\./g,"$1␣").replace(/(\d)\.(\d)/g,"$1·$2");
-  return (safe.match(/[^.!?]+[.!?]+/g) || [safe]).map(s=>s.replace(/(\d)·(\d)/g,"$1.$2").replace(/␣/g,"."));
+  // Keep table rows / list lines as their own units; prose lines still
+  // split into sentences. Flattening everything first was how a fee
+  // amount could end up quoted beside the wrong branch.
+  const out = [];
+  String(text||"").split(/\n+/).forEach(line=>{
+    const safe = line.replace(/\s+/g," ").trim().replace(/\b(Rs|Mr|Mrs|Ms|Dr|No|St)\./g,"$1␣").replace(/(\d)\.(\d)/g,"$1·$2");
+    if(!safe) return;
+    (safe.match(/[^.!?]+[.!?]+/g) || [safe]).forEach(s=>out.push(s.replace(/(\d)·(\d)/g,"$1.$2").replace(/␣/g,".").trim()));
+  });
+  return out.filter(Boolean);
 }
 function cleanSentence(s){
   let out = s.trim();
